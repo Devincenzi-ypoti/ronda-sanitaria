@@ -1042,7 +1042,8 @@ async function lerNaNuvem(file){
   if(error) throw error;
   if(!data || data.erro) throw new Error((data&&data.erro)||'Sem resposta da IA');
   return { brinco:numerosDoTexto(data.brinco), caravana:numerosDoTexto(data.caravana).filter(n=>n.length<=6), numeros:[], fonte:'IA online',
-           confianca:{brinco:data.confianca_brinco,caravana:data.confianca_caravana}, texto:data.brinco_texto||data.brinco||'' };
+           confianca:{brinco:data.confianca_brinco,caravana:data.confianca_caravana}, texto:data.brinco_texto||data.brinco||'',
+           brincoImpresso:(data.brinco&&!String(data.brinco).includes('?'))?String(data.brinco).trim():null };
 }
 $('b-ler').addEventListener('click',()=>$('in-ocr').click());
 $('in-ocr').addEventListener('change',async e=>{
@@ -1054,7 +1055,7 @@ $('in-ocr').addEventListener('change',async e=>{
       try{ const t=$('ocr-txt'); if(t) t.textContent='Enviando para a IA…'; r=await lerNaNuvem(f); }
       catch(e){ r=null; const t=$('ocr-txt'); if(t) t.textContent='IA online indisponível — lendo no celular…'; }
     }
-    if(!r){ await carregarScript('lib/ocr/ler-brinco.js');
+    if(!r){ await carregarScript('lib/ler-brinco.js');
     r=await LerBrinco.ler(f,m=>{ const t=$('ocr-txt'),b=$('ocr-bar'); if(!t) return;
       if(/loading|load/i.test(m.status||'')){ t.textContent='Preparando a IA (só na 1ª vez)…'; b.style.width=Math.round((m.progress||0)*100)+'%'; }
       else if(/recogniz/i.test(m.status||'')){ t.textContent='Lendo o brinco no celular…'; b.style.width=Math.round((m.progress||0)*100)+'%'; } });
@@ -1069,7 +1070,7 @@ $('in-ocr').addEventListener('change',async e=>{
     const somar=(lista,peso)=>{ for(const n of lista){ for(const a of buscarAnimais(n,ctx)){ const ja=pts.get(a.id)||{}; ja[peso]=Math.max(ja[peso]||0,a._p||0); pts.set(a.id,ja); obj.set(a.id,a); } } };
     somar(r.brinco.slice(0,5),'b'); somar(r.caravana.slice(0,3),'c');
     let achados=[...pts.entries()].map(([id,p])=>Object.assign({},obj.get(id),{_p:(p.b||0)+(p.c||0)})).sort((x,y)=>y._p-x._p);
-    if(r.brinco.length) $('brinco').value=r.brinco[0];
+    if(r.brinco.length) $('brinco').value=r.brincoImpresso||r.brinco[0];
     if(r.caravana.length) $('caravana').value=r.caravana[0];
     const fonte=`<small style="opacity:.75"> (${esc(r.fonte)})</small>`;
     $('ocr-status').innerHTML=`<div class="ostat">Lido${fonte}: ${r.brinco.length?`brinco <b style="color:var(--ink)">${esc(r.brinco.slice(0,2).join(' / '))}</b>`:''}${r.brinco.length&&r.caravana.length?' · ':''}${r.caravana.length?`caravana <b style="color:var(--ink)">${esc(r.caravana[0])}</b>`:''}</div>`;
