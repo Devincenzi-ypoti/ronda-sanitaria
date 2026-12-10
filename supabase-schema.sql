@@ -304,6 +304,17 @@ create policy "fotos: equipe envia" on storage.objects
   for insert to authenticated
   with check (bucket_id = 'fotos' and (select private.eh_ativo()));
 
+-- ---------------------------------------------------------------------
+-- PERMISSÕES DA API: libera as tabelas só para quem está logado.
+-- (Projetos novos do Supabase não liberam as tabelas automaticamente.)
+-- O que cada pessoa pode ver ou mudar continua controlado pelas regras (RLS) acima.
+-- ---------------------------------------------------------------------
+grant usage on schema public to authenticated;
+grant select on public.perfis to authenticated;
+grant select, insert, update on public.aplicacoes to authenticated;
+grant select on public.aplicacoes_edicoes to authenticated;
+revoke all on public.perfis, public.aplicacoes, public.aplicacoes_edicoes from anon;
+
 -- =====================================================================
 -- PRIMEIRO ADMINISTRADOR
 -- Troque usuário, nome e senha (5 números) e rode só esta linha uma vez:

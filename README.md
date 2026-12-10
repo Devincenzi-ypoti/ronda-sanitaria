@@ -32,7 +32,7 @@ Tecnologia: site estático no **GitHub Pages** (gratuito) + **Supabase** (login 
    select public.criar_usuario('devincenzi', 'Rodrigo Devincenzi', 'SUA_SENHA_DE_5_NUMEROS', true);
    ```
 4. Em **Authentication → Sign In / Providers**, desative **Allow new users to sign up**. Assim, só entra quem o administrador cadastrar.
-5. Em **Project Settings → API**, copie a **Project URL** e a chave **anon public**.
+5. Clique em **Connect** (no topo) ou em **Project Settings → API Keys** e copie a **Project URL** e a **Publishable key** (`sb_publishable_...`). Em projetos antigos, use a chave **anon public**.
 
 ## Passo 2 — Configurar o app
 

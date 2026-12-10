@@ -2,8 +2,8 @@
 // (Supabase → Project Settings → API).
 // Enquanto estiver vazio, o app abre em MODO DEMONSTRAÇÃO, com dados fictícios.
 window.APP_CONFIG = {
-  SUPABASE_URL: '',        // ex.: 'https://abcdefgh.supabase.co'
-  SUPABASE_ANON_KEY: '',   // a chave "anon public"
+  SUPABASE_URL: 'https://bsqoiflkqnwoabkhgksm.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_6KGqaZGzwAyKMSOTQlWYqA_74P0spVw', // chave Publishable (pode ficar no app)
   NOME_UNIDADE: 'Ronda Sanitária', // aparece no topo do app e nos relatórios
 
   // Currais: linhas A até P, 10 currais em cada linha
