@@ -1,5 +1,5 @@
 // Guarda os arquivos do app para abrir rápido. Os dados vêm sempre do servidor.
-const CACHE = 'ronda-v6';
+const CACHE = 'ronda-v8';
 const FILES = ['./', 'index.html', 'config.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'lib/supabase.js'];
 
 self.addEventListener('install', e => {

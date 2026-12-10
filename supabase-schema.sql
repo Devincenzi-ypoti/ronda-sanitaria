@@ -164,6 +164,11 @@ alter table public.aplicacoes add column if not exists motivo text;
 alter table public.aplicacoes add column if not exists brinco text;
 alter table public.aplicacoes add column if not exists caravana text;
 alter table public.aplicacoes add column if not exists fotos jsonb not null default '[]'::jsonb;
+-- dados do animal/curral no momento da aplicação (vindos do cadastro de animais)
+alter table public.aplicacoes add column if not exists animal_id text;
+alter table public.aplicacoes add column if not exists lote text;
+alter table public.aplicacoes add column if not exists dono text;
+alter table public.aplicacoes add column if not exists dias integer;
 create index if not exists aplicacoes_brinco_idx on public.aplicacoes (brinco) where brinco is not null;
 alter table public.aplicacoes add column if not exists editado_em timestamptz;
 alter table public.aplicacoes add column if not exists editado_por text;
@@ -254,7 +259,9 @@ begin
        or new.linha is distinct from old.linha or new.medicacoes is distinct from old.medicacoes
        or new.motivo is distinct from old.motivo or new.obs is distinct from old.obs
        or new.brinco is distinct from old.brinco or new.caravana is distinct from old.caravana
-       or new.fotos is distinct from old.fotos then
+       or new.fotos is distinct from old.fotos
+       or new.animal_id is distinct from old.animal_id or new.lote is distinct from old.lote
+       or new.dono is distinct from old.dono or new.dias is distinct from old.dias then
       raise exception 'Cancele ou edite, não os dois ao mesmo tempo';
     end if;
     if length(trim(coalesce(new.cancelado_motivo,''))) = 0 then
@@ -270,8 +277,8 @@ begin
   if new.data > (now() at time zone 'America/Asuncion')::date + 1 then
     raise exception 'A data não pode ser no futuro';
   end if;
-  if (new.data, new.curral, new.linha, new.medicacoes, new.motivo, new.obs, new.brinco, new.caravana, new.fotos)
-     is not distinct from (old.data, old.curral, old.linha, old.medicacoes, old.motivo, old.obs, old.brinco, old.caravana, old.fotos) then
+  if (new.data, new.curral, new.linha, new.medicacoes, new.motivo, new.obs, new.brinco, new.caravana, new.fotos, new.animal_id, new.lote, new.dono, new.dias)
+     is not distinct from (old.data, old.curral, old.linha, old.medicacoes, old.motivo, old.obs, old.brinco, old.caravana, old.fotos, old.animal_id, old.lote, old.dono, old.dias) then
     return new;  -- nada mudou
   end if;
   insert into public.aplicacoes_edicoes (aplicacao_id, alterado_por, anterior)
@@ -305,6 +312,55 @@ create policy "fotos: equipe envia" on storage.objects
   with check (bucket_id = 'fotos' and (select private.eh_ativo()));
 
 -- ---------------------------------------------------------------------
+-- ANIMAIS: cópia do cadastro do BOVINOS OS (ou de planilha importada).
+-- A equipe só lê; o administrador importa pelo app; a integração automática
+-- grava com a chave secreta do servidor (nunca no app).
+-- ---------------------------------------------------------------------
+create table if not exists public.animais (
+  id            text primary key,            -- código do animal no sistema de origem
+  brinco        text,                        -- número completo do brinco visual
+  caravana      text,                        -- caravana eletrônica (RFID)
+  lote          text,
+  linha         text,
+  curral        text,
+  data_entrada  date,                        -- para calcular os dias de confinamento
+  dono          text,
+  fornecedor    text,
+  ativo         boolean not null default true,
+  atualizado_em timestamptz not null default now()
+);
+create index if not exists animais_brinco_idx   on public.animais (brinco);
+create index if not exists animais_caravana_idx on public.animais (caravana);
+create index if not exists animais_curral_idx   on public.animais (linha, curral) where ativo;
+alter table public.animais enable row level security;
+
+drop policy if exists "animais: equipe le" on public.animais;
+create policy "animais: equipe le" on public.animais
+  for select to authenticated using ((select private.eh_ativo()));
+drop policy if exists "animais: admin importa" on public.animais;
+create policy "animais: admin importa" on public.animais
+  for insert to authenticated with check ((select private.eh_admin()));
+drop policy if exists "animais: admin atualiza" on public.animais;
+create policy "animais: admin atualiza" on public.animais
+  for update to authenticated using ((select private.eh_admin())) with check ((select private.eh_admin()));
+
+-- Marca como inativos (saída/abate) os animais que não vieram na última importação
+create or replace function public.animais_desativar_ausentes(p_ids text[])
+returns integer language plpgsql security definer set search_path = '' as $$
+declare n integer;
+begin
+  if (select auth.uid()) is not null and not private.eh_admin() then
+    raise exception 'Apenas administradores podem alterar o cadastro de animais';
+  end if;
+  update public.animais set ativo = false, atualizado_em = now()
+   where ativo and not (id = any(p_ids));
+  get diagnostics n = row_count;
+  return n;
+end $$;
+revoke execute on function public.animais_desativar_ausentes(text[]) from public, anon;
+grant  execute on function public.animais_desativar_ausentes(text[]) to authenticated;
+
+-- ---------------------------------------------------------------------
 -- PERMISSÕES DA API: libera as tabelas só para quem está logado.
 -- (Projetos novos do Supabase não liberam as tabelas automaticamente.)
 -- O que cada pessoa pode ver ou mudar continua controlado pelas regras (RLS) acima.
@@ -313,7 +369,8 @@ grant usage on schema public to authenticated;
 grant select on public.perfis to authenticated;
 grant select, insert, update on public.aplicacoes to authenticated;
 grant select on public.aplicacoes_edicoes to authenticated;
-revoke all on public.perfis, public.aplicacoes, public.aplicacoes_edicoes from anon;
+grant select, insert, update on public.animais to authenticated;
+revoke all on public.perfis, public.aplicacoes, public.aplicacoes_edicoes, public.animais from anon;
 
 -- =====================================================================
 -- PRIMEIRO ADMINISTRADOR

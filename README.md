@@ -8,6 +8,11 @@ App online para a equipe registrar as aplicações da ronda sanitária do confin
 - O curral é escolhido em duas listas: **Linha** (A a P) e **Curral** (1 a 10), formando o código do curral, por exemplo **A1**. Os que já receberam aplicação hoje aparecem com ✓
 - **Brinco** e **Caravana** do animal (opcionais)
 - **Fotos** (até 5): tirar na hora com a câmera ou escolher da galeria. São reduzidas no celular antes de enviar e ficam guardadas num espaço privado do Supabase (bucket `fotos`). Funcionam offline também
+- **Cadastro de animais** (tabela `animais`): brinco completo, caravana eletrônica, lote, linha/curral, data de entrada, dono e fornecedor. Ao escolher o curral, o app mostra lote, quantidade de animais, dias de confinamento e dono. Na lista, cada curral aparece como "vazio" ou com o número de animais
+- **Leitura do brinco por foto**: toque no 📷 ao lado do campo Brinco e fotografe a orelha com o **brinco amarelo** (principal) e, se tiver, a **caravana vermelha**. O app lê os dois números, procura no cadastro e preenche brinco, caravana, lote, dias e dono
+  - **Com internet:** usa a IA online (Anthropic), que é bem mais precisa. Custa por foto, cobrado na conta da empresa
+  - **Sem internet:** usa a IA do próprio celular (grátis, menos precisa). Na primeira vez ela baixa uns 7 MB
+- **Importar animais** (aba Usuários, só administrador): planilha Excel/CSV com as colunas brinco, caravana, lote, linha, curral, data_entrada, dono, fornecedor
 - Cada aplicação tem **motivo** (Pneumonia, Casco leve, Casco grave… ou outro), **várias medicações** (cada uma com a dose em ml) e observação opcional
 - **Editar** depois de lançada (quem lançou ou o administrador). A versão anterior fica guardada no banco, na tabela `aplicacoes_edicoes`
 - ✓ verde = lançada na nuvem; ⏱ = aguardando envio
@@ -67,6 +72,16 @@ Na mesma aba você troca a senha de quem esqueceu e bloqueia quem não deve mais
 | Exportar PDF e Excel | Não | Sim |
 | Cadastrar pessoas, trocar senhas, bloquear | Não | Sim |
 | Apagar aplicação | Ninguém (garante a rastreabilidade) | Ninguém |
+
+## IA online para ler brincos (Anthropic)
+
+1. Crie a conta da empresa em **platform.claude.com** (o antigo console.anthropic.com), cadastre o cartão em **Billing** e defina um **limite de gasto mensal**.
+2. Em **API Keys**, crie uma chave (`sk-ant-...`). Ela é secreta: não coloque no app nem mande por mensagem.
+3. No Supabase, abra **Edge Functions → Secrets**, adicione `ANTHROPIC_API_KEY` com a chave e clique em **Save**.
+4. Em **Edge Functions → Deploy a new function → Via Editor**, use o nome `ler-brinco`, cole o conteúdo de `supabase/functions/ler-brinco/index.ts` e clique em **Deploy**. Deixe a verificação de JWT ligada.
+5. (Opcional) Para usar o modelo mais barato, adicione o segredo `MODELO_IA` = `claude-haiku-5-5`. O padrão é `claude-sonnet-5-5`, mais preciso.
+
+Custo aproximado com o Sonnet: menos de 1 centavo de dólar por foto. Acompanhe o gasto no painel da Anthropic.
 
 ## Fotos
 

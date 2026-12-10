@@ -167,6 +167,25 @@ textarea.inp{min-height:76px;resize:vertical}
     .med .ml-box .inp{padding-right:38px}
     .med .outra{margin-top:8px}
     .ja{font-size:13px;color:#7a5a00;background:#fff3cd;border-radius:8px;padding:6px 10px;margin-top:8px}
+    .combo{display:flex;gap:6px}.combo .inp{flex:1;min-width:0}
+    .icob{flex:none;width:48px;min-height:48px;border-radius:10px;border:1.5px solid var(--pri);background:var(--pri);color:var(--pri-ink);display:grid;place-items:center;cursor:pointer}
+    .icob svg{width:22px;height:22px}
+    .cinfo{display:flex;flex-wrap:wrap;gap:6px 14px;background:var(--pri-soft);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:14px}
+    .cinfo b{font-weight:700}
+    .cinfo.vazio{background:#f1f1f1;color:var(--muted)}
+    .ostat{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted);margin-top:8px}
+    .ostat .bar{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.ostat .bar i{display:block;height:100%;background:var(--pri);width:0;transition:width .2s}
+    .cands{margin-top:8px;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+    .cands .tit{font-size:13px;color:var(--muted);padding:8px 12px;background:var(--bg)}
+    .cand{display:block;width:100%;text-align:left;background:var(--card);border:0;border-top:1px solid var(--line);padding:10px 12px;cursor:pointer;font-size:14px;color:var(--ink)}
+    .cand b{font-size:16px}.cand small{display:block;color:var(--muted)}
+    .cand:active{background:var(--pri-soft)}
+    .acard{margin-top:8px;border:1.5px solid #9fd8b5;background:#eef9f2;border-radius:12px;padding:10px 12px;font-size:14px;color:#10241d}
+    .acard .t{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .acard .t b{font-size:16px}
+    .acard button{background:none;border:0;color:var(--pri);font-weight:700;min-height:36px;cursor:pointer}
+    .acard .dif{margin-top:6px;background:#fff3cd;color:#7a5a00;border-radius:8px;padding:6px 8px}
+    .acard .dif button{color:#7a5a00;text-decoration:underline;min-height:28px;padding:0}
     .fbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     .fbtn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:1.5px solid var(--pri);background:var(--card);color:var(--pri);border-radius:12px;font-weight:700;cursor:pointer}
     .fbtn svg{width:22px;height:22px}
@@ -187,10 +206,16 @@ textarea.inp{min-height:76px;resize:vertical}
           <div><label class="lab" for="curral">Curral *</label><select class="inp" id="curral"></select></div>
         </div>
         <div id="cur-aviso"></div>
+        <div id="cur-info"></div>
         <div class="row">
-          <div><label class="lab" for="brinco">Brinco</label><input class="inp" id="brinco" autocapitalize="characters" autocomplete="off" placeholder="Nº do brinco"></div>
+          <div><label class="lab" for="brinco">Brinco (amarelo)</label>
+            <div class="combo"><input class="inp" id="brinco" autocapitalize="characters" autocomplete="off" placeholder="Nº do brinco">
+              <button type="button" class="icob" id="b-ler" aria-label="Ler o brinco com a câmera" title="Ler o brinco com a câmera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg></button></div></div>
           <div><label class="lab" for="caravana">Caravana</label><input class="inp" id="caravana" autocapitalize="characters" autocomplete="off" placeholder="Nº da caravana"></div>
         </div>
+        <input type="file" id="in-ocr" accept="image/*" capture="environment" class="hidden">
+        <div id="ocr-status"></div>
+        <div id="animal-res"></div>
 
         <span class="lab">Fotos <span style="font-weight:500">(opcional, até 5)</span></span>
         <div class="fbtns">
@@ -292,6 +317,14 @@ textarea.inp{min-height:76px;resize:vertical}
         <label class="tog" style="margin-top:8px"><input type="checkbox" id="u-admin"> Administrador (acesso a tudo)</label>
         <button class="btn" type="submit" id="b-usu">Cadastrar usuário</button>
       </form>
+      <div class="card">
+        <h3>Cadastro de animais</h3>
+        <p class="hint" id="an-status">—</p>
+        <p class="hint">Importe uma planilha (Excel ou CSV) com as colunas: <b>brinco, caravana, lote, linha, curral, data_entrada, dono, fornecedor</b>. Depois, a ligação com o BOVINOS OS vai atualizar isso sozinha.</p>
+        <label class="tog"><input type="checkbox" id="an-subst" checked> Animais que não estão na planilha saem do cadastro (saída/abate)</label>
+        <button class="btn sec" type="button" id="b-an-imp">Importar planilha de animais</button>
+        <input type="file" id="in-an" accept=".xlsx,.xls,.csv" class="hidden">
+      </div>
       <div class="card">
         <h3>Equipe</h3>
         <div id="u-lista"></div>
@@ -447,8 +480,87 @@ function modal({titulo, texto='', detalhes='', campo=null, sim='OK', nao='Voltar
   });
 }
 
+/* ---------- cadastro de animais (copiado do BOVINOS OS / planilha; guardado no celular p/ offline) ---------- */
+const kvLocal={ db:null,
+  async abrir(){ if(this.db) return this.db; this.db=await new Promise((ok,err)=>{ const r=indexedDB.open('ronda_dados',1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>ok(r.result); r.onerror=()=>err(r.error); }); return this.db; },
+  async get(k){ try{ const db=await this.abrir(); return await new Promise((ok,err)=>{ const q=db.transaction('kv').objectStore('kv').get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>err(q.error); }); }catch(e){ return memoria.has('kv:'+k)?JSON.parse(memoria.get('kv:'+k)):undefined; } },
+  async set(k,v){ try{ const db=await this.abrir(); await new Promise((ok,err)=>{ const tx=db.transaction('kv','readwrite'); tx.objectStore('kv').put(v,k); tx.oncomplete=ok; tx.onerror=()=>err(tx.error); }); }catch(e){ memoria.set('kv:'+k,JSON.stringify(v)); } }
+};
+let ANIMAIS=[], animaisInfo={quando:null,total:0}, porCurral=new Map();
+const soDig = s => String(s||'').replace(/\D/g,'');
+const normId = s => String(s||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
+const diasDesde=(entrada,ate)=>{ if(!entrada) return null; const a=new Date(entrada+'T00:00:00'), b=new Date((ate||hojeISO())+'T00:00:00'); const d=Math.floor((b-a)/86400000); return d>=0?d:null; };
+function indexarAnimais(){
+  porCurral=new Map();
+  for(const a of ANIMAIS){ if(!a.linha||!a.curral) continue; const k=a.linha+'-'+a.curral; const l=porCurral.get(k)||[]; l.push(a); porCurral.set(k,l); }
+}
+function resumoCurral(L,c){
+  const l=porCurral.get(L+'-'+c)||[]; if(!l.length) return null;
+  const lotes=[...new Set(l.map(a=>a.lote).filter(Boolean))], donos=[...new Set(l.map(a=>a.dono||a.fornecedor).filter(Boolean))];
+  const dias=l.map(a=>diasDesde(a.data_entrada)).filter(x=>x!==null);
+  return {n:l.length,lotes,donos,dmin:dias.length?Math.min(...dias):null,dmax:dias.length?Math.max(...dias):null};
+}
+async function carregarAnimais(){
+  const salvo=await kvLocal.get('animais_'+(DEMO?'demo':'real'));
+  if(salvo && salvo.lista){ ANIMAIS=salvo.lista; animaisInfo={quando:salvo.quando,total:salvo.lista.length}; indexarAnimais(); }
+  if(!navigator.onLine) return atualizarAnimaisUI();
+  try{
+    let lista;
+    if(DEMO){ lista=salvo&&salvo.lista&&salvo.lista.length?salvo.lista:gerarAnimaisDemo(); }
+    else{
+      lista=[]; const passo=1000;
+      for(let i=0;i<100;i++){
+        const {data,error}=await sb.from('animais').select('id,brinco,caravana,lote,linha,curral,data_entrada,dono,fornecedor').eq('ativo',true).order('id').range(i*passo,(i+1)*passo-1);
+        if(error) throw error; lista.push(...data); if(data.length<passo) break;
+      }
+    }
+    ANIMAIS=lista; animaisInfo={quando:new Date().toISOString(),total:lista.length}; indexarAnimais();
+    await kvLocal.set('animais_'+(DEMO?'demo':'real'),{quando:animaisInfo.quando,lista});
+  }catch(e){ /* sem conexão ou sem tabela: usa o que já estava no celular */ }
+  atualizarAnimaisUI();
+}
+function atualizarAnimaisUI(){
+  if($('an-status')) $('an-status').textContent = animaisInfo.total ? `${animaisInfo.total} animais no cadastro · atualizado ${animaisInfo.quando?fmtISO(hojeISO(new Date(animaisInfo.quando)))+' às '+fmtHora(animaisInfo.quando):''}` : 'Nenhum animal no cadastro ainda.';
+  if(!$('t-form').classList.contains('hidden')) preencherCurrais();
+}
+// Busca: número completo, final do número ou parte dele; prioriza o curral escolhido
+function buscarAnimais(q,{linha,curral}={}){
+  const n=normId(q), d=soDig(q); if(n.length<3 && d.length<3) return [];
+  const res=[];
+  for(const a of ANIMAIS){
+    const b=normId(a.brinco), c=normId(a.caravana); let p=0;
+    if(b===n||c===n||(d&&(soDig(a.brinco)===d||soDig(a.caravana)===d))) p=100;
+    else if((n&&(b.endsWith(n)||c.endsWith(n)))||(d.length>=3&&(soDig(a.brinco).endsWith(d)||soDig(a.caravana).endsWith(d)))) p=70;
+    else if((n&&(b.includes(n)||c.includes(n)))||(d.length>=3&&(soDig(a.brinco).includes(d)||soDig(a.caravana).includes(d)))) p=40;
+    if(!p) continue;
+    if(linha&&curral&&a.linha===linha&&String(a.curral)===String(curral)) p+=20;
+    res.push({a,p});
+  }
+  return res.sort((x,y)=>y.p-x.p).slice(0,8).map(x=>Object.assign({},x.a,{_p:x.p}));
+}
+
 /* ---------- dados de demonstração ---------- */
 const demoFotos=new Map();
+function gerarAnimaisDemo(){
+  const donos=['Fazenda São José','Agropecuária Ypoti','Est. La Esperanza','Juan Benítez','Ganadera Chaco SA'];
+  let seq=1000, out=[], s=7;
+  const rnd=()=>{ s=(s*9301+49297)%233280; return s/233280; };
+  const fixos=['001023','004587','000391'];
+  const reais=[['000059067','M 1587'],['001509800','M 1590'],['001662026','M 1586'],['001662434','M 1585']];
+  for(const L of 'ABCDEFGHIJKLMNOP'){ for(let c=1;c<=10;c++){
+    if(rnd()<0.18 && !(L==='C'&&c===4)) continue;   // curral vazio
+    const lote=`L26-${String(Math.floor(rnd()*180)+1).padStart(3,'0')}`, dono=donos[Math.floor(rnd()*donos.length)];
+    const ent=new Date(); ent.setDate(ent.getDate()-Math.floor(5+rnd()*110)); const entrada=hojeISO(ent);
+    const qtd=8+Math.floor(rnd()*10);
+    for(let i=0;i<qtd;i++){
+      const br = fixos.length && L==='C' && c===4 ? fixos.shift() : String(seq+=Math.floor(1+rnd()*40)).padStart(6,'0');
+      out.push({id:'A'+br,brinco:br,caravana:'600'+String(900000000000+Number(br)*37).slice(-12),lote,linha:L,curral:String(c),data_entrada:entrada,dono,fornecedor:dono});
+    }
+  }}
+  for(const [br,cv] of reais) out.push({id:'R'+br,brinco:br,caravana:cv,lote:'L26-150',linha:'M',curral:'1',data_entrada:diasAtras(12),dono:'Agropecuária Ypoti',fornecedor:'Agropecuária Ypoti'});
+  for(const br of fixos) out.push({id:'A'+br,brinco:br,caravana:'600'+String(900000000000+Number(br)*37).slice(-12),lote:'L26-077',linha:'D',curral:'2',data_entrada:diasAtras(40),dono:'Fazenda São José',fornecedor:'Fazenda São José'});
+  return out;
+}
 const demoDados = (()=>{
   const resp=['Rodrigo Devincenzi','Rafael Duarte','Juliana Prado'];
   const combos=[[['Ivermectina 1%',10],['Vitamina ADE',5]],[['Vacina clostridiose',5]],[['Oxitetraciclina',20],['Vitamina ADE',5],['Ivermectina 1%',10]],[['Doramectina',10]],[['Vacina clostridiose',5],['Ivermectina 1%',10]]];
@@ -599,7 +711,7 @@ async function entrar(){
   $('u-av').textContent=(n.trim()[0]||'?').toUpperCase();
   $('u-unidade').textContent=(CFG.NOME_UNIDADE||'Ronda Sanitária')+(ehAdmin()?' · Admin':'');
   document.querySelectorAll('.so-admin').forEach(el=>el.classList.toggle('hidden',!ehAdmin()));
-  carregarSugestoes(); aba('t-apl'); atualizarStatus(); checarConexao();
+  carregarSugestoes(); aba('t-apl'); atualizarStatus(); checarConexao(); carregarAnimais();
 }
 
 /* ---------- navegação ---------- */
@@ -611,9 +723,64 @@ function aba(id){
   window.scrollTo(0,0);
   if(id==='t-apl') carregarHoje();
   if(id==='t-hist') carregarHistorico();
-  if(id==='t-usu') carregarUsuarios();
+  if(id==='t-usu'){ carregarUsuarios(); atualizarAnimaisUI(); }
 }
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>aba(b.dataset.t)));
+
+/* ---------- importação de animais (administrador) ---------- */
+const semAcento=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+const SINONIMOS={brinco:['brinco','brinco_completo','identificacao','id_animal','numero','nro','n_brinco','brinco_visual'],
+  caravana:['caravana','caravana_eletronica','rfid','chip','eid','tag','brinco_eletronico','caravana_electronica'],
+  lote:['lote','lote_id','n_lote'], linha:['linha','fila','setor'], curral:['curral','baia','corral','piquete','curral_baia'],
+  data_entrada:['data_entrada','entrada','data_de_entrada','fecha_ingreso','ingreso','dt_entrada'],
+  dono:['dono','proprietario','propietario','cliente'], fornecedor:['fornecedor','provedor','proveedor','origem','origen'], id:['id','codigo','cod','id_bovinos','id_sistema']};
+function lerData(v){
+  if(v instanceof Date && !isNaN(v)) return hojeISO(v);
+  const t=String(v||'').trim(); let m;
+  if((m=t.match(/^(\d{4})-(\d{2})-(\d{2})/))) return `${m[1]}-${m[2]}-${m[3]}`;
+  if((m=t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/))){ const y=m[3].length===2?'20'+m[3]:m[3]; return `${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`; }
+  return null;
+}
+$('b-an-imp').addEventListener('click',()=>$('in-an').click());
+$('in-an').addEventListener('change',async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  const btn=$('b-an-imp'); btn.disabled=true; $('an-status').textContent='Lendo a planilha…';
+  try{
+    await carregarScript('lib/xlsx.full.min.js');
+    const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
+    const linhasPl=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+    if(!linhasPl.length) throw new Error('A planilha está vazia.');
+    const cab=Object.keys(linhasPl[0]); const mapa={};
+    for(const [campo,nomes] of Object.entries(SINONIMOS)){ const h=cab.find(c=>nomes.includes(semAcento(c))); if(h) mapa[campo]=h; }
+    if(!mapa.brinco && !mapa.caravana) throw new Error('Não achei a coluna de brinco nem de caravana. Use os nomes: brinco, caravana, lote, linha, curral, data_entrada, dono, fornecedor.');
+    const vistos=new Set(), animais=[];
+    for(const l of linhasPl){
+      const g=k=>mapa[k]?String(l[mapa[k]]).trim():'';
+      let linha=g('linha').toUpperCase(), curral=g('curral').toUpperCase();
+      const m=curral.match(/^([A-Z])\s*-?\s*(\d{1,3})$/); if(m && !linha){ linha=m[1]; curral=m[2]; }
+      curral=curral.replace(/\D/g,'')||curral;
+      const brinco=g('brinco').toUpperCase(), caravana=g('caravana').replace(/\s/g,'');
+      const id=(g('id')||caravana||brinco); if(!id || vistos.has(id)) continue; vistos.add(id);
+      animais.push({id,brinco:brinco||null,caravana:caravana||null,lote:g('lote')||null,linha:linha||null,curral:curral||null,
+        data_entrada:mapa.data_entrada?lerData(l[mapa.data_entrada]):null,dono:g('dono')||null,fornecedor:g('fornecedor')||null,ativo:true});
+    }
+    const ok=await modal({titulo:'Importar animais?',texto:`${animais.length} animais encontrados na planilha.${$('an-subst').checked?' Os que não estão na planilha vão sair do cadastro.':''}`,sim:'Importar'});
+    if(!ok){ atualizarAnimaisUI(); return; }
+    if(DEMO){ ANIMAIS=$('an-subst').checked?animais:[...ANIMAIS.filter(a=>!vistos.has(a.id)),...animais]; }
+    else{
+      for(let i=0;i<animais.length;i+=500){
+        $('an-status').textContent=`Enviando ${Math.min(i+500,animais.length)} de ${animais.length}…`;
+        const {error}=await sb.from('animais').upsert(animais.slice(i,i+500).map(a=>({...a,atualizado_em:new Date().toISOString()})),{onConflict:'id'}); if(error) throw error;
+      }
+      if($('an-subst').checked){ const {error}=await sb.rpc('animais_desativar_ausentes',{p_ids:[...vistos]}); if(error) throw error; }
+      ANIMAIS=null;
+    }
+    if(DEMO){ animaisInfo={quando:new Date().toISOString(),total:ANIMAIS.length}; indexarAnimais(); await kvLocal.set('animais_demo',{quando:animaisInfo.quando,lista:ANIMAIS}); atualizarAnimaisUI(); }
+    else { ANIMAIS=[]; await carregarAnimais(); }
+    toast(`✔ ${animais.length} animais importados`);
+  }catch(err){ $('an-status').textContent='Erro na importação.'; modal({titulo:'Não foi possível importar',texto:msgErro(err),sim:'Entendi',soFechar:true}); }
+  finally{ btn.disabled=false; }
+});
 
 /* ---------- usuários (administrador) ---------- */
 const demoUsuarios=[{usuario:'devincenzi',nome:'Rodrigo Devincenzi',admin:true,ativo:true},{usuario:'rafael',nome:'Rafael Duarte',admin:false,ativo:true},{usuario:'juliana',nome:'Juliana Prado',admin:false,ativo:true},{usuario:'joao',nome:'João Batista',admin:false,ativo:false}];
@@ -684,7 +851,7 @@ function tabela(lista){
       <td class="hr">${fmtHora(horaDe(r))}${r.pendente?'<span class="st pe" title="Aguardando envio" aria-label="Aguardando envio">⏱</span>':'<span class="st ok" title="Lançada" aria-label="Lançada">✓</span>'}</td>
       <td class="cl">${esc(r.linha)}</td>
       <td class="cl">${esc(r.curral)}</td>
-      <td class="md">${(r.medicacoes||[]).map(m=>`<div>${esc(m.medicacao)} <span class="ml">${esc(fmtML(m.dose_ml))}</span></div>`).join('')}${r.motivo?`<div class="motivo">Motivo: ${esc(r.motivo)}</div>`:''}${(r.brinco||r.caravana||(r.fotos||[]).length)?`<div class="motivo">${[r.brinco?'Brinco '+esc(r.brinco):'',r.caravana?'Caravana '+esc(r.caravana):'',(r.fotos||[]).length?'📷 '+(r.fotos||[]).length:''].filter(Boolean).join(' · ')}</div>`:''}${r.cancelado?'<span class="selo">Cancelada</span>':''}${r.editado_em&&!r.cancelado?'<span class="selo ed">Editada</span>':''}${r.pendente?`<span class="selo pend">${r.erro?'Erro no envio':'Aguardando envio'}</span>`:''}</td>
+      <td class="md">${(r.medicacoes||[]).map(m=>`<div>${esc(m.medicacao)} <span class="ml">${esc(fmtML(m.dose_ml))}</span></div>`).join('')}${r.motivo?`<div class="motivo">Motivo: ${esc(r.motivo)}</div>`:''}${(r.lote||r.dias!=null)?`<div class="motivo">${[r.lote?'Lote '+esc(r.lote):'',r.dias!=null?esc(r.dias)+' dias':''].filter(Boolean).join(' · ')}</div>`:''}${(r.brinco||r.caravana||(r.fotos||[]).length)?`<div class="motivo">${[r.brinco?'Brinco '+esc(r.brinco):'',r.caravana?'Caravana '+esc(r.caravana):'',(r.fotos||[]).length?'📷 '+(r.fotos||[]).length:''].filter(Boolean).join(' · ')}</div>`:''}${r.cancelado?'<span class="selo">Cancelada</span>':''}${r.editado_em&&!r.cancelado?'<span class="selo ed">Editada</span>':''}${r.pendente?`<span class="selo pend">${r.erro?'Erro no envio':'Aguardando envio'}</span>`:''}</td>
     </tr>`).join('')}</tbody></table>`;
 }
 function contagem(lista){
@@ -723,6 +890,9 @@ async function abrirDetalhe(r, recarregar){
     <dt>Curral</dt><dd><b>${esc(r.linha)}${esc(r.curral)}</b> (linha ${esc(r.linha)}, curral ${esc(r.curral)})</dd>
     <dt>Motivo</dt><dd>${esc(r.motivo||'—')}</dd>
     <dt>Medicações</dt><dd>${(r.medicacoes||[]).map(m=>`${esc(m.medicacao)} · ${esc(fmtML(m.dose_ml))}`).join('<br>')}</dd>
+    ${r.lote?`<dt>Lote</dt><dd>${esc(r.lote)}</dd>`:''}
+    ${r.dias!=null?`<dt>Dias</dt><dd>${esc(r.dias)} dias de confinamento</dd>`:''}
+    ${r.dono?`<dt>Dono</dt><dd>${esc(r.dono)}</dd>`:''}
     ${r.brinco?`<dt>Brinco</dt><dd>${esc(r.brinco)}</dd>`:''}
     ${r.caravana?`<dt>Caravana</dt><dd>${esc(r.caravana)}</dd>`:''}
     <dt>Responsável</dt><dd>${esc(r.responsavel)}</dd>
@@ -795,7 +965,8 @@ function preencherCurrais(){
   const L=$('linha').value, atual=$('curral').value, f=feitosHoje();
   $('curral').innerHTML='<option value="">Curral…</option>'+(L?Array.from({length:CURRAIS_POR_LINHA},(_,i)=>{
     const c=String(i+1), r=f.get(L+'-'+c), ed=r&&editando&&r.id===editando.id;
-    return `<option value="${c}">${esc(L)}${c}${r&&!ed?'  ✓ hoje':''}</option>`; }).join(''):'');
+    const rc=resumoCurral(L,c), ocup = ANIMAIS.length ? (rc?` · ${rc.n} animais`:' · vazio') : '';
+    return `<option value="${c}">${esc(L)}${c}${ocup}${r&&!ed?'  ✓ hoje':''}</option>`; }).join(''):'');
   $('curral').disabled=!L;
   if(atual && L) $('curral').value=atual;
   avisoCurral();
@@ -803,12 +974,111 @@ function preencherCurrais(){
 function avisoCurral(){
   const L=$('linha').value, c=$('curral').value;
   const r0=(L&&c)?feitosHoje().get(L+'-'+c):null, r=(r0&&editando&&r0.id===editando.id)?null:r0;
+  const rc=(L&&c)?resumoCurral(L,c):null;
+  $('cur-info').innerHTML = (L&&c&&ANIMAIS.length) ? (rc
+    ? `<div class="cinfo"><span>Lote <b>${esc(rc.lotes.join(', ')||'—')}</b></span><span><b>${rc.n}</b> animais</span><span><b>${rc.dmin===null?'—':rc.dmin===rc.dmax?rc.dmin:rc.dmin+'–'+rc.dmax}</b> dias</span><span>Dono <b>${esc(rc.donos.join(', ')||'—')}</b></span></div>`
+    : `<div class="cinfo vazio">Curral ${esc(L)}${esc(c)} vazio no cadastro.</div>`) : '';
   $('cur-aviso').innerHTML = r ? `<div class="ja">O curral ${esc(L)}${esc(c)} já recebeu aplicação hoje às ${fmtHora(horaDe(r))}: ${esc((r.medicacoes||[]).map(m=>m.medicacao).join(', '))}.</div>` : '';
 }
 function escolherCurral(L,c){ $('linha').value=L; preencherCurrais(); $('curral').value=c; avisoCurral(); }
 $('linha').addEventListener('change',()=>{ $('curral').value=''; preencherCurrais(); if($('linha').value) $('curral').focus(); });
 $('curral').addEventListener('change',avisoCurral);
 $('e-linha').insertAdjacentHTML('beforeend',LINHAS.map(L=>`<option value="${esc(L)}">Linha ${esc(L)}</option>`).join(''));
+
+let animalSel=null; // animal do cadastro ligado a esta aplicação
+function cartaoAnimal(a){
+  const L=$('linha').value, c=$('curral').value, dias=diasDesde(a.data_entrada,$('f-data').value||hojeISO());
+  const outro = a.linha && a.curral && (L!==a.linha || c!==String(a.curral));
+  return `<div class="acard"><div class="t"><b>Brinco ${esc(a.brinco||'—')}</b><button type="button" data-a="limpar">Trocar</button></div>
+    <div>Caravana ${esc(a.caravana||'—')}</div>
+    <div>Lote <b>${esc(a.lote||'—')}</b> · ${dias===null?'—':`<b>${dias}</b> dias`} · Curral <b>${esc((a.linha||'')+(a.curral||''))||'—'}</b></div>
+    <div>Dono: <b>${esc(a.dono||'—')}</b>${a.fornecedor&&a.fornecedor!==a.dono?` · Fornecedor: ${esc(a.fornecedor)}`:''}</div>
+    ${outro?`<div class="dif">No cadastro, este animal está no curral <b>${esc(a.linha+a.curral)}</b>. <button type="button" data-a="usar">Usar curral ${esc(a.linha+a.curral)}</button></div>`:''}</div>`;
+}
+// Um único candidato bem melhor que os outros (número completo ou final do número) → escolhe sozinho
+function unicoProvavel(lista){ if(!lista.length) return null; const t=lista[0]._p||0; if(t<70) return null; return lista.filter(x=>(x._p||0)>=t).length===1 && (lista.length===1 || (lista[1]._p||0)<70 || (lista[1]._p||0)<t) ? lista[0] : null; }
+function selecionarAnimal(a){
+  animalSel=a; $('brinco').value=a.brinco||''; $('caravana').value=a.caravana||'';
+  if(!$('linha').value && a.linha){ escolherCurral(a.linha,String(a.curral)); }
+  $('animal-res').innerHTML=cartaoAnimal(a); $('ocr-status').innerHTML='';
+}
+function mostrarCandidatos(lista,titulo){
+  if(!lista.length){ $('animal-res').innerHTML=ANIMAIS.length?'<div class="cands"><div class="tit">Nenhum animal encontrado no cadastro com esse número.</div></div>':''; return; }
+  $('animal-res').innerHTML=`<div class="cands"><div class="tit">${esc(titulo||'Toque no animal certo:')}</div>${lista.map((a,i)=>`<button type="button" class="cand" data-i="${i}"><b>${esc(a.brinco||'—')}</b> · curral ${esc((a.linha||'')+(a.curral||''))} · lote ${esc(a.lote||'—')}<small>Caravana ${esc(a.caravana||'—')} · ${esc(a.dono||'—')}</small></button>`).join('')}</div>`;
+  $('animal-res')._lista=lista;
+}
+$('animal-res').addEventListener('click',e=>{
+  const c=e.target.closest('.cand'); if(c){ selecionarAnimal($('animal-res')._lista[+c.dataset.i]); return; }
+  const b=e.target.closest('button[data-a]'); if(!b) return;
+  if(b.dataset.a==='limpar'){ animalSel=null; $('brinco').value=''; $('caravana').value=''; $('animal-res').innerHTML=''; $('brinco').focus(); }
+  if(b.dataset.a==='usar' && animalSel){ escolherCurral(animalSel.linha,String(animalSel.curral)); $('animal-res').innerHTML=cartaoAnimal(animalSel); }
+});
+let tBusca=null;
+$('brinco').addEventListener('input',()=>{ animalSel=null; clearTimeout(tBusca); tBusca=setTimeout(()=>{ const q=$('brinco').value.trim(); if(q.length<3){ $('animal-res').innerHTML=''; return; } const l=buscarAnimais(q,{linha:$('linha').value,curral:$('curral').value}); if(l.length && (l[0]._p||0)>=100 && unicoProvavel(l)) selecionarAnimal(l[0]); else mostrarCandidatos(l); },400); });
+// Caravana digitada: busca o animal ao sair do campo ou apertar Enter
+function buscarCaravana(){
+  const q=$('caravana').value.trim(); if(!q) return;
+  const l=buscarAnimais(q,{linha:$('linha').value,curral:$('curral').value});
+  const u=unicoProvavel(l); if(u && soDig(u.caravana)===soDig(q)) selecionarAnimal(u); else mostrarCandidatos(l);
+}
+$('caravana').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); buscarCaravana(); } });
+$('caravana').addEventListener('change',buscarCaravana);
+// Leitura do brinco por foto: IA online (Anthropic, via função do Supabase) e, sem internet, IA do celular
+const blobParaBase64 = b => new Promise((ok,err)=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(',')[1]); fr.onerror=()=>err(fr.error); fr.readAsDataURL(b); });
+function numerosDoTexto(t){ // "00166 2434" -> ['001662434','2434','00166'] ; ignora grupos com '?'
+  if(!t) return [];
+  const grupos=String(t).split(/\s+/).map(g=>g.replace(/[^0-9?]/g,'')).filter(g=>g.length>=3);
+  const limpos=grupos.filter(g=>!g.includes('?'));
+  const tudo=grupos.join(''), out=[];
+  if(!tudo.includes('?') && tudo.length>=4) out.push(tudo);
+  out.push(...limpos.slice().reverse());
+  return [...new Set(out)];
+}
+async function lerNaNuvem(file){
+  const blob=await comprimirFoto(file,1568,0.85);
+  const chamada=sb.functions.invoke('ler-brinco',{body:{imagem:await blobParaBase64(blob)}});
+  const limite=new Promise((_,err)=>setTimeout(()=>err(new Error('A IA online demorou demais')),30000));
+  const {data,error}=await Promise.race([chamada,limite]);
+  if(error) throw error;
+  if(!data || data.erro) throw new Error((data&&data.erro)||'Sem resposta da IA');
+  return { brinco:numerosDoTexto(data.brinco), caravana:numerosDoTexto(data.caravana).filter(n=>n.length<=6), numeros:[], fonte:'IA online',
+           confianca:{brinco:data.confianca_brinco,caravana:data.confianca_caravana}, texto:data.brinco_texto||data.brinco||'' };
+}
+$('b-ler').addEventListener('click',()=>$('in-ocr').click());
+$('in-ocr').addEventListener('change',async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  $('ocr-status').innerHTML='<div class="ostat"><span id="ocr-txt">Lendo o brinco…</span><div class="bar"><i id="ocr-bar"></i></div></div>';
+  try{
+    let r=null;
+    if(!DEMO && sb && navigator.onLine){
+      try{ const t=$('ocr-txt'); if(t) t.textContent='Enviando para a IA…'; r=await lerNaNuvem(f); }
+      catch(e){ r=null; const t=$('ocr-txt'); if(t) t.textContent='IA online indisponível — lendo no celular…'; }
+    }
+    if(!r){ await carregarScript('lib/ocr/ler-brinco.js');
+    r=await LerBrinco.ler(f,m=>{ const t=$('ocr-txt'),b=$('ocr-bar'); if(!t) return;
+      if(/loading|load/i.test(m.status||'')){ t.textContent='Preparando a IA (só na 1ª vez)…'; b.style.width=Math.round((m.progress||0)*100)+'%'; }
+      else if(/recogniz/i.test(m.status||'')){ t.textContent='Lendo o brinco no celular…'; b.style.width=Math.round((m.progress||0)*100)+'%'; } });
+    r.fonte='IA do celular'; }
+    r.numeros=[...new Set([...(r.brinco||[]),...(r.caravana||[])])];
+    // guarda a foto do brinco junto com as fotos da aplicação
+    if(fotosForm.length<MAX_FOTOS){ try{ fotosForm.push({blob:await comprimirFoto(f),nova:true}); renderFotosForm(); }catch(_){} }
+    if(!r.numeros.length){ $('ocr-status').innerHTML='<div class="ja">Não consegui ler o número. Tente outra foto mais perto, com o brinco inteiro e bem iluminado, ou digite o número.</div>'; return; }
+    const ctx={linha:$('linha').value,curral:$('curral').value};
+    // soma pontos: animal que bate no brinco amarelo E na caravana fica em primeiro
+    const pts=new Map(), obj=new Map();
+    const somar=(lista,peso)=>{ for(const n of lista){ for(const a of buscarAnimais(n,ctx)){ const ja=pts.get(a.id)||{}; ja[peso]=Math.max(ja[peso]||0,a._p||0); pts.set(a.id,ja); obj.set(a.id,a); } } };
+    somar(r.brinco.slice(0,5),'b'); somar(r.caravana.slice(0,3),'c');
+    let achados=[...pts.entries()].map(([id,p])=>Object.assign({},obj.get(id),{_p:(p.b||0)+(p.c||0)})).sort((x,y)=>y._p-x._p);
+    if(r.brinco.length) $('brinco').value=r.brinco[0];
+    if(r.caravana.length) $('caravana').value=r.caravana[0];
+    const fonte=`<small style="opacity:.75"> (${esc(r.fonte)})</small>`;
+    $('ocr-status').innerHTML=`<div class="ostat">Lido${fonte}: ${r.brinco.length?`brinco <b style="color:var(--ink)">${esc(r.brinco.slice(0,2).join(' / '))}</b>`:''}${r.brinco.length&&r.caravana.length?' · ':''}${r.caravana.length?`caravana <b style="color:var(--ink)">${esc(r.caravana[0])}</b>`:''}</div>`;
+    const u=(achados.length && (achados.length===1 || achados[0]._p>=140 || achados[0]._p-achados[1]._p>=40) && achados[0]._p>=70) ? achados[0] : null;
+    if(u){ selecionarAnimal(u); $('ocr-status').innerHTML=`<div class="ostat">Lido${fonte}: ${esc([r.brinco[0],r.caravana[0]].filter(Boolean).join(' · '))} → animal encontrado</div>`; }
+    else mostrarCandidatos(achados.slice(0,8), achados.length?'Encontrei estes animais. Toque no certo:':'');
+    if(!ANIMAIS.length) $('animal-res').innerHTML='<div class="cands"><div class="tit">O cadastro de animais ainda está vazio. O número lido foi colocado no campo Brinco.</div></div>';
+  }catch(err){ $('ocr-status').innerHTML=`<div class="ja">${esc(ehErroRede(err)?'Na primeira vez, a leitura de brinco precisa de internet para baixar a IA (uns 7 MB). Depois funciona offline.':msgErro(err))}</div>`; }
+});
 
 let editando=null, fotosForm=[]; // [{path, blob?, nova:bool}]
 const MAX_FOTOS=5;
@@ -837,6 +1107,7 @@ $('motivo').addEventListener('change',()=>{ const o=$('motivo').value===OUTRA; $
 function abrirForm(r=null){
   editando = (r && r.id) ? r : null;
   ['linha','obs','motivo-outro','brinco','caravana'].forEach(i=>$(i).value=''); preencherCurrais();
+  animalSel=null; $('animal-res').innerHTML=''; $('ocr-status').innerHTML=''; $('cur-info').innerHTML='';
   fotosForm = editando ? (editando.fotos||[]).map(path=>({path,nova:false})) : []; renderFotosForm();
   $('motivo').value=''; $('motivo-outro').classList.add('hidden');
   $('meds').innerHTML='';
@@ -859,6 +1130,7 @@ function abrirForm(r=null){
   if(!$('meds').children.length) addMed();
   $('obs').value=editando.obs||'';
   $('brinco').value=editando.brinco||''; $('caravana').value=editando.caravana||'';
+  if(editando.animal_id){ animalSel=ANIMAIS.find(a=>a.id===editando.animal_id)||{id:editando.animal_id,brinco:editando.brinco,caravana:editando.caravana,lote:editando.lote,dono:editando.dono,linha:editando.linha,curral:editando.curral}; $('animal-res').innerHTML=cartaoAnimal(animalSel); }
 }
 $('b-nova').addEventListener('click',()=>abrirForm());
 $('b-voltar').addEventListener('click',()=>{ editando=null; aba('t-apl'); });
@@ -897,6 +1169,12 @@ $('f-apl').addEventListener('submit', async e=>{
   }
   const obs=$('obs').value.trim()||null;
   const brinco=$('brinco').value.trim().toUpperCase()||null, caravana=$('caravana').value.trim().toUpperCase()||null;
+  // dados do animal/curral no momento da aplicação (ficam gravados no histórico)
+  const rcS=resumoCurral(linha,curral);
+  const animal_id=animalSel?animalSel.id:null;
+  const lote=animalSel?(animalSel.lote||null):(rcS&&rcS.lotes.length===1?rcS.lotes[0]:(rcS?rcS.lotes.join(', ')||null:null));
+  const dono=animalSel?(animalSel.dono||animalSel.fornecedor||null):(rcS&&rcS.donos.length?rcS.donos.join(', '):null);
+  const dias=animalSel?diasDesde(animalSel.data_entrada,data):(rcS?rcS.dmax:null);
   const btn=$('b-salvar'); btn.disabled=true;
   const idApl = editando ? editando.id : novoId();
   // fotos novas: guarda no celular com o caminho definitivo na nuvem
@@ -905,7 +1183,7 @@ $('f-apl').addEventListener('submit', async e=>{
   const fotos=fotosForm.map(f=>f.path);
   if(editando){
     try{
-      const campos={data,curral,linha,medicacoes,motivo,obs,brinco,caravana,fotos};
+      const campos={data,curral,linha,medicacoes,motivo,obs,brinco,caravana,fotos,animal_id,lote,dono,dias};
       const naFila=fila.ler();
       if(naFila.some(x=>x.id===editando.id)){            // ainda não enviada: altera no celular
         fila.gravar(naFila.map(x=>x.id===editando.id?{...x,...campos,fotos_pendentes:[...new Set([...(x.fotos_pendentes||[]),...novas])].filter(p=>fotos.includes(p)),erro:undefined}:x));
@@ -920,7 +1198,7 @@ $('f-apl').addEventListener('submit', async e=>{
     finally{ btn.disabled=false; }
     return;
   }
-  const r={id:idApl,data,curral,linha,motivo,brinco,caravana,medicacoes,fotos,fotos_pendentes:novas,responsavel:nomeUsuario(),obs,
+  const r={id:idApl,data,curral,linha,motivo,brinco,caravana,animal_id,lote,dono,dias,medicacoes,fotos,fotos_pendentes:novas,responsavel:nomeUsuario(),obs,
            lancado_em:new Date().toISOString(),criado_por:user.id};
   try{
     // 1) guarda no celular (nunca se perde)  2) tenta enviar já
@@ -947,7 +1225,7 @@ async function carregarHistorico(){
 }
 function renderHistorico(){
   const q=$('h-busca').value.trim().toLowerCase(), mostrarCan=$('h-can').checked;
-  const lista=cacheHist.filter(r=>(mostrarCan||!r.cancelado) && (!q || `curral ${r.curral} linha ${r.linha} ${r.linha}${r.curral} ${r.motivo||''} ${r.brinco||''} ${r.caravana||''} ${(r.medicacoes||[]).map(m=>m.medicacao).join(' ')} ${r.responsavel}`.toLowerCase().includes(q)));
+  const lista=cacheHist.filter(r=>(mostrarCan||!r.cancelado) && (!q || `curral ${r.curral} linha ${r.linha} ${r.linha}${r.curral} ${r.motivo||''} ${r.brinco||''} ${r.caravana||''} ${r.lote||''} ${r.dono||''} ${(r.medicacoes||[]).map(m=>m.medicacao).join(' ')} ${r.responsavel}`.toLowerCase().includes(q)));
   $('h-resumo').textContent=contagem(lista);
   if(!lista.length){ $('h-lista').innerHTML='<div class="vazio">Nenhuma aplicação neste período.</div>'; return; }
   const porDia={}; lista.forEach(r=>(porDia[r.data]=porDia[r.data]||[]).push(r));
@@ -971,9 +1249,9 @@ async function dadosExport(){
   $('e-info').textContent = regs.length ? `${regs.length} aplicação(ões) no relatório` : 'Nenhuma aplicação no período.';
   return regs.length ? {regs,de,ate} : null;
 }
-const COLS=['Data','Hora','Linha','Curral','Brinco','Caravana','Motivo','Medicação','Dose (ml)','Responsável','Observação','Fotos','Situação'];
+const COLS=['Data','Hora','Linha','Curral','Lote','Dias','Dono','Brinco','Caravana','Motivo','Medicação','Dose (ml)','Responsável','Observação','Fotos','Situação'];
 // Uma linha por medicação (facilita somar doses no Excel)
-const linhas=regs=>regs.flatMap(r=>(r.medicacoes||[]).map(m=>[fmtISO(r.data),fmtHora(horaDe(r)),r.linha,r.curral,r.brinco||'',r.caravana||'',r.motivo||'',m.medicacao,Number(m.dose_ml),r.responsavel,r.obs||'',(r.fotos||[]).length||'',
+const linhas=regs=>regs.flatMap(r=>(r.medicacoes||[]).map(m=>[fmtISO(r.data),fmtHora(horaDe(r)),r.linha,r.curral,r.lote||'',r.dias!=null?Number(r.dias):'',r.dono||'',r.brinco||'',r.caravana||'',r.motivo||'',m.medicacao,Number(m.dose_ml),r.responsavel,r.obs||'',(r.fotos||[]).length||'',
   r.cancelado?`Cancelada: ${r.cancelado_motivo||''}`:(r.editado_em?'Aplicada (editada)':'Aplicada')]));
 const nomeArq=(de,ate,ext)=>`ronda_sanitaria_${de}_a_${ate}.${ext}`;
 
@@ -984,8 +1262,8 @@ $('e-xls').addEventListener('click', async ()=>{
     await carregarScript('lib/xlsx.full.min.js');
     const rows=linhas(d.regs);
     const ws=XLSX.utils.aoa_to_sheet([COLS,...rows]);
-    ws['!cols']=[11,7,6,7,12,12,22,24,10,20,30,6,22].map(w=>({wch:w}));
-    ws['!autofilter']={ref:`A1:M${rows.length+1}`};
+    ws['!cols']=[11,7,6,7,12,6,22,12,18,22,24,10,20,30,6,22].map(w=>({wch:w}));
+    ws['!autofilter']={ref:`A1:P${rows.length+1}`};
     // resumo por medicação
     const tot={}; d.regs.filter(r=>!r.cancelado).forEach(r=>(r.medicacoes||[]).forEach(m=>{ const t=tot[m.medicacao]||(tot[m.medicacao]={n:0,ml:0}); t.n++; t.ml+=Number(m.dose_ml); }));
     const ws2=XLSX.utils.aoa_to_sheet([['Medicação','Aplicações','Total (ml)'],...Object.keys(tot).sort(ordemNat).map(k=>[k,tot[k].n,Math.round(tot[k].ml*100)/100])]);
@@ -1010,12 +1288,13 @@ $('e-pdf').addEventListener('click', async ()=>{
     doc.setFont('helvetica','normal'); doc.setFontSize(10);
     const cur=$('e-linha').value?('Linha '+$('e-linha').value):'';
     doc.text(`${CFG.NOME_UNIDADE||''}   |   Período: ${fmtISO(d.de)} a ${fmtISO(d.ate)}${cur?'   |   '+cur:''}`,12,17);
-    const body=linhas(d.regs).map(l=>{ l[8]=fmtML(l[8]); return l; });
-    doc.autoTable({head:[COLS],body,startY:28,margin:{left:10,right:10,bottom:16},
+    const IDX=[0,1,2,3,4,5,6,7,8,9,10,11,12,15];
+    const body=linhas(d.regs).map(l=>{ l[11]=fmtML(l[11]); return IDX.map(i=>l[i]); });
+    doc.autoTable({head:[IDX.map(i=>COLS[i])],body,startY:28,margin:{left:10,right:10,bottom:16},
       styles:{fontSize:7.5,cellPadding:1.6,overflow:'linebreak'},headStyles:{fillColor:[11,79,108],textColor:255},
       alternateRowStyles:{fillColor:[238,243,245]},
-      columnStyles:{0:{cellWidth:17},1:{cellWidth:10},2:{cellWidth:10},3:{cellWidth:11},8:{cellWidth:15,halign:'right'},11:{cellWidth:13,halign:'center'}},
-      didParseCell:h=>{ if(h.section==='body' && String(h.row.raw[12]).startsWith('Cancelada')) h.cell.styles.textColor=[150,60,45]; },
+      columnStyles:{0:{cellWidth:17},1:{cellWidth:10},2:{cellWidth:10},3:{cellWidth:11},5:{cellWidth:10,halign:'right'},11:{cellWidth:15,halign:'right'}},
+      didParseCell:h=>{ if(h.section==='body' && String(h.row.raw[13]).startsWith('Cancelada')) h.cell.styles.textColor=[150,60,45]; },
       didDrawPage:()=>{ const H=doc.internal.pageSize.getHeight(); doc.setFontSize(8); doc.setTextColor(110);
         doc.text(`Gerado em ${fmtISO(hojeISO())} às ${fmtHora(new Date())} por ${nomeUsuario()}`,10,H-7);
         doc.text(`Página ${doc.internal.getNumberOfPages()}`,W-10,H-7,{align:'right'}); }});
@@ -1106,6 +1385,7 @@ window.addEventListener('offline',()=>setCon('off'));
 window.addEventListener('online',()=>{ setCon('wait'); checarConexao(); });
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checarConexao(); });
 setInterval(()=>{ if(user) checarConexao(); },30000);
+setInterval(()=>{ if(user && navigator.onLine) carregarAnimais(); },20*60000);
 
 /* ---------- início ---------- */
 const subtituloLogin=()=>(CFG.NOME_UNIDADE && CFG.NOME_UNIDADE!=='Ronda Sanitária' ? CFG.NOME_UNIDADE+' · e' : 'E')+'ntre com seu usuário e senha';
