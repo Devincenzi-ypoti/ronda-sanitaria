@@ -1039,7 +1039,11 @@ async function lerNaNuvem(file){
   const chamada=sb.functions.invoke('ler-brinco',{body:{imagem:await blobParaBase64(blob)}});
   const limite=new Promise((_,err)=>setTimeout(()=>err(new Error('A IA online demorou demais')),30000));
   const {data,error}=await Promise.race([chamada,limite]);
-  if(error) throw error;
+  if(error){
+    let det=error.message||String(error);
+    try{ if(error.context){ const st=error.context.status; let b=''; try{ b=await error.context.text(); }catch(_){} det=`HTTP ${st}${b?': '+b.slice(0,180):''}`; } }catch(_){}
+    throw new Error(det);
+  }
   if(!data || data.erro) throw new Error((data&&data.erro)||'Sem resposta da IA');
   return { brinco:numerosDoTexto(data.brinco), caravana:numerosDoTexto(data.caravana).filter(n=>n.length<=6), numeros:[], fonte:'IA online',
            confianca:{brinco:data.confianca_brinco,caravana:data.confianca_caravana}, texto:data.brinco_texto||data.brinco||'',
@@ -1053,7 +1057,7 @@ $('in-ocr').addEventListener('change',async e=>{
     let r=null;
     if(!DEMO && sb && navigator.onLine){
       try{ const t=$('ocr-txt'); if(t) t.textContent='Enviando para a IA…'; r=await lerNaNuvem(f); }
-      catch(e){ r=null; const t=$('ocr-txt'); if(t) t.textContent='IA online indisponível — lendo no celular…'; }
+      catch(e){ r=null; window.__erroIA=String((e&&e.message)||e); const t=$('ocr-txt'); if(t) t.textContent='IA online falhou — lendo no celular…'; }
     }
     if(!r){ await carregarScript('lib/ler-brinco.js');
     r=await LerBrinco.ler(f,m=>{ const t=$('ocr-txt'),b=$('ocr-bar'); if(!t) return;
@@ -1072,7 +1076,8 @@ $('in-ocr').addEventListener('change',async e=>{
     let achados=[...pts.entries()].map(([id,p])=>Object.assign({},obj.get(id),{_p:(p.b||0)+(p.c||0)})).sort((x,y)=>y._p-x._p);
     if(r.brinco.length) $('brinco').value=r.brincoImpresso||r.brinco[0];
     if(r.caravana.length) $('caravana').value=r.caravana[0];
-    const fonte=`<small style="opacity:.75"> (${esc(r.fonte)})</small>`;
+    const fonte=`<small style="opacity:.75"> (${esc(r.fonte)})</small>`+(r.fonte!=='IA online'&&window.__erroIA?`<div class="ja" style="margin-top:6px">IA online falhou: ${esc(window.__erroIA)}</div>`:'');
+    window.__erroIA=null;
     $('ocr-status').innerHTML=`<div class="ostat">Lido${fonte}: ${r.brinco.length?`brinco <b style="color:var(--ink)">${esc(r.brinco.slice(0,2).join(' / '))}</b>`:''}${r.brinco.length&&r.caravana.length?' · ':''}${r.caravana.length?`caravana <b style="color:var(--ink)">${esc(r.caravana[0])}</b>`:''}</div>`;
     const u=(achados.length && (achados.length===1 || achados[0]._p>=140 || achados[0]._p-achados[1]._p>=40) && achados[0]._p>=70) ? achados[0] : null;
     if(u){ selecionarAnimal(u); $('ocr-status').innerHTML=`<div class="ostat">Lido${fonte}: ${esc([r.brinco[0],r.caravana[0]].filter(Boolean).join(' · '))} → animal encontrado</div>`; }
