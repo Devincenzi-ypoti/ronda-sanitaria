@@ -492,7 +492,11 @@ const normId = s => String(s||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
 const diasDesde=(entrada,ate)=>{ if(!entrada) return null; const a=new Date(entrada+'T00:00:00'), b=new Date((ate||hojeISO())+'T00:00:00'); const d=Math.floor((b-a)/86400000); return d>=0?d:null; };
 function indexarAnimais(){
   porCurral=new Map();
-  for(const a of ANIMAIS){ if(!a.linha||!a.curral) continue; const k=a.linha+'-'+a.curral; const l=porCurral.get(k)||[]; l.push(a); porCurral.set(k,l); }
+  for(const a of ANIMAIS){
+    // campos já normalizados para a busca ficar rápida mesmo com 50 mil animais
+    a._b=normId(a.brinco); a._c=normId(a.caravana); a._bd=soDig(a.brinco); a._cd=soDig(a.caravana);
+    if(!a.linha||!a.curral) continue; const k=a.linha+'-'+a.curral; const l=porCurral.get(k)||[]; l.push(a); porCurral.set(k,l);
+  }
 }
 function resumoCurral(L,c){
   const l=porCurral.get(L+'-'+c)||[]; if(!l.length) return null;
@@ -500,43 +504,94 @@ function resumoCurral(L,c){
   const dias=l.map(a=>diasDesde(a.data_entrada)).filter(x=>x!==null);
   return {n:l.length,lotes,donos,dmin:dias.length?Math.min(...dias):null,dmax:dias.length?Math.max(...dias):null};
 }
-async function carregarAnimais(){
-  const salvo=await kvLocal.get('animais_'+(DEMO?'demo':'real'));
-  if(salvo && salvo.lista){ ANIMAIS=salvo.lista; animaisInfo={quando:salvo.quando,total:salvo.lista.length}; indexarAnimais(); }
+const COLS_ANIMAL='id,brinco,caravana,lote,linha,curral,data_entrada,dono,fornecedor,ativo,atualizado_em';
+const semInternos=a=>{ const {_b,_c,_bd,_cd,...r}=a; return r; };
+// 1ª vez: baixa o cadastro inteiro. Depois: só o que mudou (atualizado_em > última marca).
+async function carregarAnimais(forcarCompleto){
+  const chave='animais_'+(DEMO?'demo':'real');
+  const salvo=await kvLocal.get(chave);
+  if(salvo && salvo.lista && !ANIMAIS.length){ ANIMAIS=salvo.lista; animaisInfo={quando:salvo.quando,total:salvo.lista.length}; indexarAnimais(); atualizarAnimaisUI(); }
   if(!navigator.onLine) return atualizarAnimaisUI();
   try{
-    let lista;
-    if(DEMO){ lista=salvo&&salvo.lista&&salvo.lista.length?salvo.lista:gerarAnimaisDemo(); }
-    else{
-      lista=[]; const passo=1000;
-      for(let i=0;i<100;i++){
-        const {data,error}=await sb.from('animais').select('id,brinco,caravana,lote,linha,curral,data_entrada,dono,fornecedor').eq('ativo',true).order('id').range(i*passo,(i+1)*passo-1);
-        if(error) throw error; lista.push(...data); if(data.length<passo) break;
+    let lista, marca=(salvo&&!forcarCompleto)?salvo.marca:null;
+    if(DEMO){ lista=salvo&&salvo.lista&&salvo.lista.length&&!forcarCompleto?salvo.lista:gerarAnimaisDemo(); }
+    else if(marca && salvo && salvo.lista){
+      const mapa=new Map(salvo.lista.map(a=>[a.id,a])); const passo=1000; let mudou=0;
+      for(let i=0;i<200;i++){
+        const {data,error}=await sb.from('animais').select(COLS_ANIMAL).gt('atualizado_em',marca).order('atualizado_em').order('id').range(i*passo,(i+1)*passo-1);
+        if(error) throw error;
+        for(const a of data){ if(a.ativo) mapa.set(a.id,a); else mapa.delete(a.id); if(a.atualizado_em>marca) marca=a.atualizado_em; mudou++; }
+        if(data.length<passo) break;
+      }
+      lista=[...mapa.values()];
+      if(!mudou){ animaisInfo.quando=new Date().toISOString(); await kvLocal.set(chave,{...salvo,quando:animaisInfo.quando}); return atualizarAnimaisUI(); }
+    } else {
+      lista=[]; const passo=1000; marca=null;
+      for(let i=0;i<200;i++){
+        if($('an-status') && i) $('an-status').textContent=`Baixando cadastro… ${lista.length} animais`;
+        const {data,error}=await sb.from('animais').select(COLS_ANIMAL).eq('ativo',true).order('id').range(i*passo,(i+1)*passo-1);
+        if(error) throw error;
+        for(const a of data){ lista.push(a); if(!marca||a.atualizado_em>marca) marca=a.atualizado_em; }
+        if(data.length<passo) break;
       }
     }
-    ANIMAIS=lista; animaisInfo={quando:new Date().toISOString(),total:lista.length}; indexarAnimais();
-    await kvLocal.set('animais_'+(DEMO?'demo':'real'),{quando:animaisInfo.quando,lista});
+    lista=lista.map(semInternos);
+    await kvLocal.set(chave,{quando:new Date().toISOString(),lista,marca});
+    ANIMAIS=lista.map(x=>({...x})); animaisInfo={quando:new Date().toISOString(),total:lista.length}; indexarAnimais();
   }catch(e){ /* sem conexão ou sem tabela: usa o que já estava no celular */ }
   atualizarAnimaisUI();
 }
 function atualizarAnimaisUI(){
-  if($('an-status')) $('an-status').textContent = animaisInfo.total ? `${animaisInfo.total} animais no cadastro · atualizado ${animaisInfo.quando?fmtISO(hojeISO(new Date(animaisInfo.quando)))+' às '+fmtHora(animaisInfo.quando):''}` : 'Nenhum animal no cadastro ainda.';
+  if($('an-status')) $('an-status').textContent = animaisInfo.total ? `${animaisInfo.total.toLocaleString('pt-BR')} animais no cadastro · atualizado ${animaisInfo.quando?fmtISO(hojeISO(new Date(animaisInfo.quando)))+' às '+fmtHora(animaisInfo.quando):''}` : 'Nenhum animal no cadastro ainda.';
   if(!$('t-form').classList.contains('hidden')) preencherCurrais();
 }
-// Busca: número completo, final do número ou parte dele; prioriza o curral escolhido
-function buscarAnimais(q,{linha,curral}={}){
+// Busca: número completo, final, parte do número; e, se nada bater, números PARECIDOS
+// (1 algarismo trocado, sobrando ou faltando) — corrige erros de leitura pelo cadastro real.
+function difUm(a,b){ // distância de edição ≤ 1
+  if(a===b) return true; const la=a.length, lb=b.length; if(Math.abs(la-lb)>1) return false;
+  let i=0,j=0,dif=0;
+  while(i<la&&j<lb){ if(a[i]===b[j]){i++;j++;continue;} if(++dif>1) return false; if(la>lb) i++; else if(lb>la) j++; else {i++;j++;} }
+  return dif+(la-i)+(lb-j)<=1;
+}
+// campo: 'brinco' (procura primeiro no brinco), 'caravana' (primeiro na caravana) ou vazio (os dois igual)
+function pontos(n,d,cod,dig){
+  if(!cod) return 0;
+  if(cod===n||(d&&dig===d)) return 100;
+  if((n&&cod.endsWith(n))||(d.length>=3&&dig.endsWith(d))) return 70;
+  if((n&&cod.includes(n))||(d.length>=3&&dig.includes(d))) return 40;
+  return 0;
+}
+function parecido(d,dig){
+  if(!dig || dig.length<d.length-1) return 0; let p=0;
+  for(const L of [d.length-1,d.length,d.length+1]){ if(L<3||L>dig.length) continue; if(difUm(d,dig.slice(-L))) p=Math.max(p,dig.length===L?60:50); }
+  if(!p && dig.length>d.length && d.length>=5){ for(let k=0;k+d.length<=dig.length;k++){ if(difUm(d,dig.substr(k,d.length))){ p=35; break; } } }
+  return p;
+}
+function buscarAnimais(q,{linha,curral,campo}={}){
   const n=normId(q), d=soDig(q); if(n.length<3 && d.length<3) return [];
-  const res=[];
+  if(!ANIMAIS.length) return [];
+  if(ANIMAIS[0]._b===undefined) indexarAnimais();
+  const junta=(pb,pc)=> campo==='caravana' ? Math.max(pc,pb-30) : campo==='brinco' ? Math.max(pb,pc-30) : Math.max(pb,pc);
+  const res=[]; let melhorCampo=0;
   for(const a of ANIMAIS){
-    const b=normId(a.brinco), c=normId(a.caravana); let p=0;
-    if(b===n||c===n||(d&&(soDig(a.brinco)===d||soDig(a.caravana)===d))) p=100;
-    else if((n&&(b.endsWith(n)||c.endsWith(n)))||(d.length>=3&&(soDig(a.brinco).endsWith(d)||soDig(a.caravana).endsWith(d)))) p=70;
-    else if((n&&(b.includes(n)||c.includes(n)))||(d.length>=3&&(soDig(a.brinco).includes(d)||soDig(a.caravana).includes(d)))) p=40;
-    if(!p) continue;
+    const pb=pontos(n,d,a._b,a._bd), pc=pontos(n,d,a._c,a._cd); let p=junta(pb,pc);
+    if(p<=0) continue;
+    melhorCampo=Math.max(melhorCampo, campo==='caravana'?pc:campo==='brinco'?pb:p);
     if(linha&&curral&&a.linha===linha&&String(a.curral)===String(curral)) p+=20;
     res.push({a,p});
   }
-  return res.sort((x,y)=>y.p-x.p).slice(0,8).map(x=>Object.assign({},x.a,{_p:x.p}));
+  // nada bom no campo certo? procura números PARECIDOS (1 algarismo trocado, sobrando ou faltando)
+  if(melhorCampo<70 && d.length>=4){
+    const vistos=new Set(res.map(x=>x.a));
+    for(const a of ANIMAIS){
+      if(vistos.has(a)) continue;
+      let p=junta(parecido(d,a._bd), parecido(d,a._cd));
+      if(p<=0) continue;
+      if(linha&&curral&&a.linha===linha&&String(a.curral)===String(curral)) p+=20;
+      res.push({a,p,parecido:true});
+    }
+  }
+  return res.sort((x,y)=>y.p-x.p).slice(0,8).map(x=>Object.assign({},semInternos(x.a),{_p:x.p,_parecido:!!x.parecido}));
 }
 
 /* ---------- dados de demonstração ---------- */
@@ -760,7 +815,7 @@ $('in-an').addEventListener('change',async e=>{
       const m=curral.match(/^([A-Z])\s*-?\s*(\d{1,3})$/); if(m && !linha){ linha=m[1]; curral=m[2]; }
       curral=curral.replace(/\D/g,'')||curral;
       const brinco=g('brinco').toUpperCase(), caravana=g('caravana').replace(/\s/g,'');
-      const id=(g('id')||caravana||brinco); if(!id || vistos.has(id)) continue; vistos.add(id);
+      const id=(g('id')||normId(brinco)||normId(caravana)); if(!id || vistos.has(id)) continue; vistos.add(id);
       animais.push({id,brinco:brinco||null,caravana:caravana||null,lote:g('lote')||null,linha:linha||null,curral:curral||null,
         data_entrada:mapa.data_entrada?lerData(l[mapa.data_entrada]):null,dono:g('dono')||null,fornecedor:g('fornecedor')||null,ativo:true});
     }
@@ -768,15 +823,16 @@ $('in-an').addEventListener('change',async e=>{
     if(!ok){ atualizarAnimaisUI(); return; }
     if(DEMO){ ANIMAIS=$('an-subst').checked?animais:[...ANIMAIS.filter(a=>!vistos.has(a.id)),...animais]; }
     else{
-      for(let i=0;i<animais.length;i+=500){
-        $('an-status').textContent=`Enviando ${Math.min(i+500,animais.length)} de ${animais.length}…`;
-        const {error}=await sb.from('animais').upsert(animais.slice(i,i+500).map(a=>({...a,atualizado_em:new Date().toISOString()})),{onConflict:'id'}); if(error) throw error;
+      const bloco=1000;
+      for(let i=0;i<animais.length;i+=bloco){
+        $('an-status').textContent=`Enviando ${Math.min(i+bloco,animais.length).toLocaleString('pt-BR')} de ${animais.length.toLocaleString('pt-BR')}…`;
+        const agora=new Date().toISOString();
+        const {error}=await sb.from('animais').upsert(animais.slice(i,i+bloco).map(x=>({...x,atualizado_em:agora})),{onConflict:'id'}); if(error) throw error;
       }
       if($('an-subst').checked){ const {error}=await sb.rpc('animais_desativar_ausentes',{p_ids:[...vistos]}); if(error) throw error; }
-      ANIMAIS=null;
     }
-    if(DEMO){ animaisInfo={quando:new Date().toISOString(),total:ANIMAIS.length}; indexarAnimais(); await kvLocal.set('animais_demo',{quando:animaisInfo.quando,lista:ANIMAIS}); atualizarAnimaisUI(); }
-    else { ANIMAIS=[]; await carregarAnimais(); }
+    if(DEMO){ ANIMAIS=ANIMAIS.map(semInternos); animaisInfo={quando:new Date().toISOString(),total:ANIMAIS.length}; indexarAnimais(); await kvLocal.set('animais_demo',{quando:animaisInfo.quando,lista:ANIMAIS,marca:null}); atualizarAnimaisUI(); }
+    else { await carregarAnimais(); }
     toast(`✔ ${animais.length} animais importados`);
   }catch(err){ $('an-status').textContent='Erro na importação.'; modal({titulo:'Não foi possível importar',texto:msgErro(err),sim:'Entendi',soFechar:true}); }
   finally{ btn.disabled=false; }
@@ -1004,7 +1060,7 @@ function selecionarAnimal(a){
 }
 function mostrarCandidatos(lista,titulo){
   if(!lista.length){ $('animal-res').innerHTML=ANIMAIS.length?'<div class="cands"><div class="tit">Nenhum animal encontrado no cadastro com esse número.</div></div>':''; return; }
-  $('animal-res').innerHTML=`<div class="cands"><div class="tit">${esc(titulo||'Toque no animal certo:')}</div>${lista.map((a,i)=>`<button type="button" class="cand" data-i="${i}"><b>${esc(a.brinco||'—')}</b> · curral ${esc((a.linha||'')+(a.curral||''))} · lote ${esc(a.lote||'—')}<small>Caravana ${esc(a.caravana||'—')} · ${esc(a.dono||'—')}</small></button>`).join('')}</div>`;
+  $('animal-res').innerHTML=`<div class="cands"><div class="tit">${esc(titulo||'Toque no animal certo:')}</div>${lista.map((a,i)=>`<button type="button" class="cand" data-i="${i}"><b>${esc(a.brinco||'—')}</b>${a._parecido?' <small style="display:inline;color:#9a6a00">(parecido)</small>':''} · curral ${esc((a.linha||'')+(a.curral||''))} · lote ${esc(a.lote||'—')}<small>Caravana ${esc(a.caravana||'—')} · ${esc(a.dono||'—')}</small></button>`).join('')}</div>`;
   $('animal-res')._lista=lista;
 }
 $('animal-res').addEventListener('click',e=>{
@@ -1014,11 +1070,11 @@ $('animal-res').addEventListener('click',e=>{
   if(b.dataset.a==='usar' && animalSel){ escolherCurral(animalSel.linha,String(animalSel.curral)); $('animal-res').innerHTML=cartaoAnimal(animalSel); }
 });
 let tBusca=null;
-$('brinco').addEventListener('input',()=>{ animalSel=null; clearTimeout(tBusca); tBusca=setTimeout(()=>{ const q=$('brinco').value.trim(); if(q.length<3){ $('animal-res').innerHTML=''; return; } const l=buscarAnimais(q,{linha:$('linha').value,curral:$('curral').value}); if(l.length && (l[0]._p||0)>=100 && unicoProvavel(l)) selecionarAnimal(l[0]); else mostrarCandidatos(l); },400); });
+$('brinco').addEventListener('input',()=>{ animalSel=null; clearTimeout(tBusca); tBusca=setTimeout(()=>{ const q=$('brinco').value.trim(); if(q.length<3){ $('animal-res').innerHTML=''; return; } const l=buscarAnimais(q,{linha:$('linha').value,curral:$('curral').value,campo:'brinco'}); if(l.length && (l[0]._p||0)>=100 && !l[0]._parecido && unicoProvavel(l)) selecionarAnimal(l[0]); else mostrarCandidatos(l); },400); });
 // Caravana digitada: busca o animal ao sair do campo ou apertar Enter
 function buscarCaravana(){
   const q=$('caravana').value.trim(); if(!q) return;
-  const l=buscarAnimais(q,{linha:$('linha').value,curral:$('curral').value});
+  const l=buscarAnimais(q,{linha:$('linha').value,curral:$('curral').value,campo:'caravana'});
   const u=unicoProvavel(l); if(u && soDig(u.caravana)===soDig(q)) selecionarAnimal(u); else mostrarCandidatos(l);
 }
 $('caravana').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); buscarCaravana(); } });
@@ -1036,18 +1092,38 @@ function numerosDoTexto(t){ // "00166 2434" -> ['001662434','2434','00166'] ; ig
 }
 async function lerNaNuvem(file){
   const blob=await comprimirFoto(file,1568,0.85);
-  const chamada=sb.functions.invoke('ler-brinco',{body:{imagem:await blobParaBase64(blob)}});
+  const corpo={imagem:await blobParaBase64(blob)};
+  // recortes (zoom do brinco amarelo, anel desenrolado, caravana): ajudam muito a IA a ler o número em volta do círculo
+  try{ await carregarScript('lib/ler-brinco.js'); Object.assign(corpo, await LerBrinco.recortesParaIA(file)); }catch(e){}
+  // animais do curral escolhido: a IA confere o que leu com eles
+  const L=$('linha').value, C=$('curral').value;
+  if(L&&C){ corpo.linha=L; corpo.curral=C; const l=porCurral.get(L+'-'+C)||[]; if(l.length) corpo.candidatos=l.slice(0,150).map(a=>[a.brinco,a.caravana?`(caravana ${a.caravana})`:''].filter(Boolean).join(' ')); }
+  const chamada=sb.functions.invoke('ler-brinco',{body:corpo});
   const limite=new Promise((_,err)=>setTimeout(()=>err(new Error('A IA online demorou demais')),30000));
   const {data,error}=await Promise.race([chamada,limite]);
   if(error){
     let det=error.message||String(error);
-    try{ if(error.context){ const st=error.context.status; let b=''; try{ b=await error.context.text(); }catch(_){} det=`HTTP ${st}${b?': '+b.slice(0,180):''}`; } }catch(_){}
+    try{ if(error.context){ const st=error.context.status; let b=''; try{ b=await error.context.text(); }catch(_){}
+      let j=null; try{ j=JSON.parse(b); }catch(_){}
+      if(j && j.erro) det=j.erro; else if(st===401) det='Login recusado pela função (verifique o "Verify JWT" da função ler-brinco).'; else if(st===404) det='A função ler-brinco não foi encontrada no Supabase.'; else det=`Erro ${st}${b?': '+b.slice(0,140):''}`; } }catch(_){}
     throw new Error(det);
   }
   if(!data || data.erro) throw new Error((data&&data.erro)||'Sem resposta da IA');
-  return { brinco:numerosDoTexto(data.brinco), caravana:numerosDoTexto(data.caravana).filter(n=>n.length<=6), numeros:[], fonte:'IA online',
+  const brincos=numerosDoTexto(data.brinco);
+  if(data.candidato_escolhido){ const c=String(data.candidato_escolhido).trim(); const d=soDig(c); if(d.length>=4) brincos.unshift(d); }
+  return { brinco:[...new Set(brincos)], caravana:numerosDoTexto(data.caravana).filter(n=>n.length<=6), numeros:[], fonte:'IA online',
+           escolhido:data.candidato_escolhido||null, obs:data.obs||null,
            confianca:{brinco:data.confianca_brinco,caravana:data.confianca_caravana}, texto:data.brinco_texto||data.brinco||'',
            brincoImpresso:(data.brinco&&!String(data.brinco).includes('?'))?String(data.brinco).trim():null };
+}
+// aviso quando a IA não tem certeza: a pessoa confere antes de salvar
+function avisoConfianca(r){
+  if(!r || r.fonte!=='IA online' || !r.confianca) return '';
+  const cb=r.confianca.brinco;
+  if(cb==='alta') return '';
+  const t = cb==='nenhuma' ? 'A IA não achou o brinco amarelo na foto. Tire outra mais perto, com o brinco inteiro.'
+          : `A IA não tem certeza do número${r.obs?` (${r.obs})`:''}. Confira com o brinco antes de salvar.`;
+  return `<div class="ja" style="margin-top:8px">${esc(t)}</div>`;
 }
 $('b-ler').addEventListener('click',()=>$('in-ocr').click());
 $('in-ocr').addEventListener('change',async e=>{
@@ -1071,16 +1147,19 @@ $('in-ocr').addEventListener('change',async e=>{
     const ctx={linha:$('linha').value,curral:$('curral').value};
     // soma pontos: animal que bate no brinco amarelo E na caravana fica em primeiro
     const pts=new Map(), obj=new Map();
-    const somar=(lista,peso)=>{ for(const n of lista){ for(const a of buscarAnimais(n,ctx)){ const ja=pts.get(a.id)||{}; ja[peso]=Math.max(ja[peso]||0,a._p||0); pts.set(a.id,ja); obj.set(a.id,a); } } };
+    const somar=(lista,peso)=>{ for(const n of lista){ for(const a of buscarAnimais(n,{...ctx,campo:peso==='c'?'caravana':'brinco'})){ const ja=pts.get(a.id)||{}; ja[peso]=Math.max(ja[peso]||0,a._p||0); pts.set(a.id,ja); obj.set(a.id,a); } } };
     somar(r.brinco.slice(0,5),'b'); somar(r.caravana.slice(0,3),'c');
     let achados=[...pts.entries()].map(([id,p])=>Object.assign({},obj.get(id),{_p:(p.b||0)+(p.c||0)})).sort((x,y)=>y._p-x._p);
+    if(r.escolhido){ const d=soDig(r.escolhido); const a=achados.find(x=>soDig(x.brinco)===d); if(a){ a._p+=100; achados.sort((x,y)=>y._p-x._p); } }
     if(r.brinco.length) $('brinco').value=r.brincoImpresso||r.brinco[0];
     if(r.caravana.length) $('caravana').value=r.caravana[0];
-    const fonte=`<small style="opacity:.75"> (${esc(r.fonte)})</small>`+(r.fonte!=='IA online'&&window.__erroIA?`<div class="ja" style="margin-top:6px">IA online falhou: ${esc(window.__erroIA)}</div>`:'');
+    const fonte=`<small style="opacity:.75">&nbsp;(${esc(r.fonte)})</small>`;
+    const avisoIA=(r.fonte!=='IA online'&&window.__erroIA)?`<div class="ja" style="margin-top:8px;overflow-wrap:anywhere">⚠️ A IA online não funcionou: ${esc(window.__erroIA)}<br><small>Por isso a leitura foi feita pela IA do celular, que erra mais.</small></div>`:'';
     window.__erroIA=null;
-    $('ocr-status').innerHTML=`<div class="ostat">Lido${fonte}: ${r.brinco.length?`brinco <b style="color:var(--ink)">${esc(r.brinco.slice(0,2).join(' / '))}</b>`:''}${r.brinco.length&&r.caravana.length?' · ':''}${r.caravana.length?`caravana <b style="color:var(--ink)">${esc(r.caravana[0])}</b>`:''}</div>`;
+    const avisoConf=avisoConfianca(r);
+    $('ocr-status').innerHTML=`<div class="ostat" style="flex-wrap:wrap">Lido${fonte}: ${r.brinco.length?`brinco <b style="color:var(--ink)">${esc(r.brinco.slice(0,2).join(' / '))}</b>`:''}${r.brinco.length&&r.caravana.length?' · ':''}${r.caravana.length?`caravana <b style="color:var(--ink)">${esc(r.caravana[0])}</b>`:''}</div>${avisoIA}${avisoConf}`;
     const u=(achados.length && (achados.length===1 || achados[0]._p>=140 || achados[0]._p-achados[1]._p>=40) && achados[0]._p>=70) ? achados[0] : null;
-    if(u){ selecionarAnimal(u); $('ocr-status').innerHTML=`<div class="ostat">Lido${fonte}: ${esc([r.brinco[0],r.caravana[0]].filter(Boolean).join(' · '))} → animal encontrado</div>`; }
+    if(u){ selecionarAnimal(u); $('ocr-status').innerHTML=`<div class="ostat" style="flex-wrap:wrap">Lido${fonte}: ${esc([r.brinco[0],r.caravana[0]].filter(Boolean).join(' · '))} → animal encontrado</div>${avisoIA}${avisoConf}`; }
     else mostrarCandidatos(achados.slice(0,8), achados.length?'Encontrei estes animais. Toque no certo:':'');
     if(!ANIMAIS.length) $('animal-res').innerHTML='<div class="cands"><div class="tit">O cadastro de animais ainda está vazio. O número lido foi colocado no campo Brinco.</div></div>';
   }catch(err){ $('ocr-status').innerHTML=`<div class="ja">${esc(ehErroRede(err)?'Na primeira vez, a leitura de brinco precisa de internet para baixar a IA (uns 7 MB). Depois funciona offline.':msgErro(err))}</div>`; }
