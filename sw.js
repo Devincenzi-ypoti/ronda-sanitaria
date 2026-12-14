@@ -1,9 +1,11 @@
-// Guarda os arquivos do app para abrir rápido. Os dados vêm sempre do servidor.
-const CACHE = 'ronda-v11';
-const FILES = ['./', 'index.html', 'config.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'lib/supabase.js'];
+// Abre o app NA HORA com os arquivos guardados no celular e atualiza por trás quando tiver internet.
+// Os dados (Supabase) não passam por aqui.
+const CACHE = 'ronda-v15';
+const FILES = ['./', 'index.html', 'config.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'lib/supabase.js',
+  'lib/xlsx.full.min.js', 'lib/jspdf.umd.min.js', 'lib/jspdf.plugin.autotable.min.js'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f => c.add(f).catch(() => {})))));
   self.skipWaiting();
 });
 self.addEventListener('activate', e => {
@@ -13,9 +15,11 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return; // não interfere no Supabase
-  e.respondWith(
-    fetch(e.request)
-      .then(r => { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); return r; })
-      .catch(() => caches.match(e.request).then(r => r || caches.match('index.html')))
-  );
+  const chave = e.request.mode === 'navigate' ? 'index.html' : e.request;
+  e.respondWith(caches.open(CACHE).then(async c => {
+    const guardado = await c.match(chave, { ignoreSearch: true });
+    const daRede = fetch(e.request).then(r => { if (r.ok) c.put(chave, r.clone()); return r; });
+    if (guardado) { e.waitUntil(daRede.catch(() => {})); return guardado; } // rápido: usa o guardado e atualiza por trás
+    return daRede.catch(() => c.match('index.html'));
+  }));
 });
