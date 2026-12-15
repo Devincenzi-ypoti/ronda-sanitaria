@@ -95,13 +95,20 @@ textarea.inp{min-height:76px;resize:vertical}
 .btn:focus-visible,.link:focus-visible,.nav button:focus-visible,.tb tbody tr:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
 .btn.rech{background:#b45309;color:#fff}
 .apl-topo{display:flex;justify-content:flex-end;margin:-4px 0 8px}
-.mais{position:relative;width:56px;height:52px;border-radius:14px;border:2px solid var(--line);background:#fff;font-size:30px;font-weight:900;line-height:1;color:var(--ink);cursor:pointer}
-.mais .bd{position:absolute;top:-8px;right:-8px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:#c0341d;color:#fff;font-size:14px;font-weight:800;display:grid;place-items:center}
+.mais{position:relative;width:54px;height:54px;border-radius:50%;border:0;background:var(--pri-soft);color:var(--pri);display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 6px rgba(20,83,45,.18);transition:transform .1s}
+.mais:active{transform:scale(.94)}
+.mais svg{width:28px;height:28px;fill:currentColor}
+.mais .bd{position:absolute;top:-4px;right:-4px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:#c0341d;color:#fff;font-size:13px;font-weight:800;display:grid;place-items:center;border:2px solid #fff}
 .br-item{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px;margin-bottom:10px;cursor:pointer;color:var(--ink);font-size:16px}
 .br-item .mini{flex:none;width:72px;height:72px;border-radius:10px;background:#e9eef0 center/cover no-repeat;display:grid;place-items:center;color:var(--muted);font-size:12px;font-weight:700;text-align:center}
 .br-item b{font-size:19px}.br-item small{display:block;color:var(--muted);font-size:15px}
-.br-foto{background:#111;border-radius:14px;overflow:hidden;min-height:220px;display:grid;place-items:center;color:#bbb;font-weight:700}
-.br-foto img{display:block;width:100%;max-height:52vh;object-fit:contain;cursor:zoom-in}
+.br-fixo{position:sticky;top:var(--topo,0px);z-index:5;background:#fff;margin:0 -16px;padding:6px 16px 8px;border-bottom:2px solid var(--line)}
+.br-foto{position:relative;background:#111;border-radius:14px;overflow:hidden;height:min(38vh,320px);display:grid;place-items:center;color:#bbb;font-weight:700;touch-action:none;user-select:none;-webkit-user-select:none}
+.br-foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform-origin:center center;will-change:transform;pointer-events:none}
+.br-zoom{display:grid;grid-template-columns:64px 1fr 64px;gap:8px;margin-top:6px}
+.br-zoom button{min-height:46px;border-radius:12px;border:2px solid var(--pri);background:#fff;color:var(--pri);font-size:24px;font-weight:900;cursor:pointer}
+.br-zoom #br-zajustar{font-size:17px}
+.br-campos .lab{margin-top:8px}
 .br-fotos-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}.br-fotos-nav .btn{margin-top:8px;min-height:52px;font-size:17px}
 .br-info{margin-top:10px;font-size:16px;line-height:1.45}
 .btn.mapa-b{background:#fff;color:#14532d;border:2.5px solid #14532d}
@@ -181,7 +188,7 @@ textarea.inp{min-height:76px;resize:vertical}
   <main>
     <!-- APLICAÇÕES (tela inicial) -->
     <section id="t-apl">
-      <div class="apl-topo so-admin hidden"><button type="button" class="mais" id="b-mais" aria-label="Mais opções">⋮<span class="bd hidden" id="b-mais-n"></span></button></div>
+      <div class="apl-topo so-admin hidden"><button type="button" class="mais" id="b-mais" aria-label="Mais opções"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/></svg><span class="bd hidden" id="b-mais-n"></span></button></div>
       <button class="btn" id="b-nova" style="margin-top:0;margin-bottom:14px">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         Nova aplicação
@@ -347,16 +354,20 @@ textarea.inp{min-height:76px;resize:vertical}
       <div id="br-edit" class="hidden">
         <div class="card">
           <p class="hint" id="br-pos" style="margin:0 0 6px"></p>
-          <div class="br-foto" id="br-foto"><span>Sem foto</span></div>
-          <div class="br-fotos-nav hidden" id="br-fotos-nav"><button type="button" class="btn sec" id="br-ant">‹ Foto anterior</button><button type="button" class="btn sec" id="br-prox-f">Próxima foto ›</button></div>
-          <div class="br-info" id="br-info"></div>
-          <div class="row">
-            <div><label class="lab" for="br-brinco">Brinco (amarelo)</label><input class="inp" id="br-brinco" autocapitalize="characters" autocomplete="off" inputmode="text" placeholder="Nº do brinco"></div>
-            <div><label class="lab" for="br-caravana">Caravana</label><input class="inp" id="br-caravana" autocapitalize="characters" autocomplete="off" placeholder="Nº da caravana"></div>
+          <!-- a foto fica PRESA no topo e mantém o zoom enquanto se digita -->
+          <div class="br-fixo">
+            <div class="br-foto" id="br-foto"><span>Sem foto</span></div>
+            <div class="br-zoom"><button type="button" id="br-zmenos" aria-label="Diminuir zoom">−</button><button type="button" id="br-zajustar">Ajustar</button><button type="button" id="br-zmais" aria-label="Aumentar zoom">+</button></div>
+            <div class="row br-campos">
+              <div><label class="lab" for="br-brinco">Brinco (amarelo)</label><input class="inp" id="br-brinco" autocapitalize="characters" autocomplete="off" inputmode="text" placeholder="Nº do brinco"></div>
+              <div><label class="lab" for="br-caravana">Caravana</label><input class="inp" id="br-caravana" autocapitalize="characters" autocomplete="off" placeholder="Nº da caravana"></div>
+            </div>
           </div>
           <div id="br-animal"></div>
           <button type="button" class="btn" id="br-salvar">Salvar e próximo</button>
           <button type="button" class="btn sec" id="br-pular">Pular</button>
+          <div class="br-fotos-nav hidden" id="br-fotos-nav"><button type="button" class="btn sec" id="br-ant">‹ Foto anterior</button><button type="button" class="btn sec" id="br-prox-f">Próxima foto ›</button></div>
+          <div class="br-info" id="br-info"></div>
         </div>
       </div>
     </section>
@@ -1024,16 +1035,52 @@ function abrirItemBr(i){
     ${esc((r.medicacoes||[]).map(m=>m.medicacao+' '+fmtML(m.dose_ml)).join(', '))} · ${esc(r.motivo||'')}<br>
     <span style="color:var(--muted)">${esc([r.dono,r.lote?'Lote '+r.lote:'',`lançado por ${r.responsavel||''}`].filter(Boolean).join(' · '))}</span>`;
   $('br-brinco').value=r.brinco||''; $('br-caravana').value=r.caravana||''; $('br-animal').innerHTML='';
-  mostrarFotoBr(); setTimeout(()=>$('br-brinco').focus(),150);
+  mostrarFotoBr(); medirTopo();
 }
 function mostrarFotoBr(){
   const r=filaBr[brIdx], f=r.fotos||[];
   $('br-fotos-nav').classList.toggle('hidden',f.length<2);
   if(!f.length){ $('br-foto').innerHTML='<span>Sem foto</span>'; return; }
   $('br-foto').innerHTML='<span>Carregando foto…</span>';
-  urlDaFoto(f[brFoto]).then(u=>{ $('br-foto').innerHTML = u ? `<img src="${esc(u)}" alt="Foto ${brFoto+1} de ${f.length}">` : '<span>Foto não disponível</span>'; });
+  urlDaFoto(f[brFoto]).then(u=>{ $('br-foto').innerHTML = u ? `<img src="${esc(u)}" alt="Foto ${brFoto+1} de ${f.length}" draggable="false">` : '<span>Foto não disponível</span>'; zerarZoom(); });
 }
-$('br-foto').addEventListener('click',()=>{ const im=$('br-foto').querySelector('img'); if(im) abrirVisor(im.src); });
+// ---- zoom da foto: pinça com 2 dedos, arrastar com 1, toque duplo, botões + / − ----
+const zm={s:1,x:0,y:0}, ptrs=new Map(); let pinca=null, ultToque=0;
+function aplicarZoom(){
+  const box=$('br-foto'), im=box.querySelector('img'); if(!im) return;
+  zm.s=Math.min(8,Math.max(1,zm.s));
+  const mx=(zm.s-1)*box.clientWidth/2, my=(zm.s-1)*box.clientHeight/2;
+  zm.x=Math.min(mx,Math.max(-mx,zm.x)); zm.y=Math.min(my,Math.max(-my,zm.y));
+  im.style.transform=`translate(${zm.x}px,${zm.y}px) scale(${zm.s})`;
+}
+function zerarZoom(){ zm.s=1; zm.x=0; zm.y=0; aplicarZoom(); }
+function zoomEm(fator,cx,cy){ // mantém o ponto (cx,cy) do quadro parado
+  const box=$('br-foto').getBoundingClientRect(); const px=(cx??box.width/2)-box.width/2, py=(cy??box.height/2)-box.height/2;
+  const ns=Math.min(8,Math.max(1,zm.s*fator)), k=ns/zm.s; zm.x=px-(px-zm.x)*k; zm.y=py-(py-zm.y)*k; zm.s=ns; aplicarZoom();
+}
+const boxBr=$('br-foto');
+boxBr.addEventListener('pointerdown',e=>{
+  boxBr.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2){ const [a,b]=[...ptrs.values()]; pinca={d:Math.hypot(a.x-b.x,a.y-b.y),s:zm.s,mx:(a.x+b.x)/2,my:(a.y+b.y)/2,x:zm.x,y:zm.y}; }
+  if(ptrs.size===1){ const agora=Date.now(); if(agora-ultToque<300){ const r=boxBr.getBoundingClientRect(); zm.s>1.2?zerarZoom():zoomEm(3,e.clientX-r.left,e.clientY-r.top); ultToque=0; } else ultToque=agora; }
+});
+boxBr.addEventListener('pointermove',e=>{
+  if(!ptrs.has(e.pointerId)) return; const ant=ptrs.get(e.pointerId); ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2 && pinca){ const [a,b]=[...ptrs.values()], d=Math.hypot(a.x-b.x,a.y-b.y), r=boxBr.getBoundingClientRect();
+    const ns=Math.min(8,Math.max(1,pinca.s*d/pinca.d)), k=ns/pinca.s, px=pinca.mx-r.left-r.width/2, py=pinca.my-r.top-r.height/2;
+    zm.s=ns; zm.x=px-(px-pinca.x)*k+((a.x+b.x)/2-pinca.mx); zm.y=py-(py-pinca.y)*k+((a.y+b.y)/2-pinca.my); aplicarZoom(); }
+  else if(ptrs.size===1 && zm.s>1){ zm.x+=e.clientX-ant.x; zm.y+=e.clientY-ant.y; aplicarZoom(); }
+});
+['pointerup','pointercancel'].forEach(t=>boxBr.addEventListener(t,e=>{ ptrs.delete(e.pointerId); if(ptrs.size<2) pinca=null; }));
+boxBr.addEventListener('wheel',e=>{ e.preventDefault(); const r=boxBr.getBoundingClientRect(); zoomEm(e.deltaY<0?1.2:1/1.2,e.clientX-r.left,e.clientY-r.top); },{passive:false});
+// os botões não roubam o foco do campo (o teclado continua aberto)
+['br-zmais','br-zmenos','br-zajustar'].forEach(id=>$(id).addEventListener('pointerdown',e=>e.preventDefault()));
+$('br-zmais').addEventListener('click',()=>zoomEm(1.5)); $('br-zmenos').addEventListener('click',()=>zoomEm(1/1.5)); $('br-zajustar').addEventListener('click',zerarZoom);
+// altura do topo do app, para a foto ficar presa logo abaixo dele
+function medirTopo(){ const t=document.querySelector('.top'); if(t) document.documentElement.style.setProperty('--topo',t.offsetHeight+'px'); }
+window.addEventListener('resize',medirTopo); medirTopo();
+// ao digitar, não deixa a tela pular: a foto (com zoom) fica onde está
+['br-brinco','br-caravana'].forEach(id=>$(id).addEventListener('focus',()=>{ medirTopo(); }));
 $('br-ant').addEventListener('click',()=>{ const n=(filaBr[brIdx].fotos||[]).length; brFoto=(brFoto-1+n)%n; mostrarFotoBr(); });
 $('br-prox-f').addEventListener('click',()=>{ const n=(filaBr[brIdx].fotos||[]).length; brFoto=(brFoto+1)%n; mostrarFotoBr(); });
 $('br-brinco').addEventListener('input',()=>{
