@@ -1,6 +1,6 @@
 // Abre o app NA HORA com os arquivos guardados no celular e atualiza por trás quando tiver internet.
 // Os dados (Supabase) não passam por aqui.
-const CACHE = 'ronda-v20';
+const CACHE = 'ronda-v23';
 const FILES = ['./', 'index.html', 'config.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'lib/supabase.js',
   'lib/xlsx.full.min.js', 'lib/jspdf.umd.min.js', 'lib/jspdf.plugin.autotable.min.js'];
 

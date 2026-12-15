@@ -94,6 +94,16 @@ textarea.inp{min-height:76px;resize:vertical}
 .btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:var(--pri);color:var(--pri-ink);border:0;border-radius:14px;min-height:66px;font-size:21px;font-weight:800;margin-top:22px;cursor:pointer}
 .btn:focus-visible,.link:focus-visible,.nav button:focus-visible,.tb tbody tr:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
 .btn.rech{background:#b45309;color:#fff}
+.apl-topo{display:flex;justify-content:flex-end;margin:-4px 0 8px}
+.mais{position:relative;width:56px;height:52px;border-radius:14px;border:2px solid var(--line);background:#fff;font-size:30px;font-weight:900;line-height:1;color:var(--ink);cursor:pointer}
+.mais .bd{position:absolute;top:-8px;right:-8px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:#c0341d;color:#fff;font-size:14px;font-weight:800;display:grid;place-items:center}
+.br-item{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px;margin-bottom:10px;cursor:pointer;color:var(--ink);font-size:16px}
+.br-item .mini{flex:none;width:72px;height:72px;border-radius:10px;background:#e9eef0 center/cover no-repeat;display:grid;place-items:center;color:var(--muted);font-size:12px;font-weight:700;text-align:center}
+.br-item b{font-size:19px}.br-item small{display:block;color:var(--muted);font-size:15px}
+.br-foto{background:#111;border-radius:14px;overflow:hidden;min-height:220px;display:grid;place-items:center;color:#bbb;font-weight:700}
+.br-foto img{display:block;width:100%;max-height:52vh;object-fit:contain;cursor:zoom-in}
+.br-fotos-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}.br-fotos-nav .btn{margin-top:8px;min-height:52px;font-size:17px}
+.br-info{margin-top:10px;font-size:16px;line-height:1.45}
 .btn.mapa-b{background:#fff;color:#14532d;border:2.5px solid #14532d}
 .mapa-card{padding:12px 10px}
 .mapa{margin-top:6px}
@@ -147,6 +157,7 @@ textarea.inp{min-height:76px;resize:vertical}
 .selo.ed{background:var(--pri-soft);color:var(--pri)}
 .motivo{font-size:13px;color:var(--muted);margin-top:4px}
 .selo.pend{background:#fff3cd;color:#7a5a00}
+.selo.sb{background:#eef1f3;color:#4a5a61}
 .tb tr.pend td.hr{color:#9a6a00}
 .aviso{background:#fff3cd;color:#7a5a00;border-radius:10px;padding:8px 12px;font-size:14px;margin:0 0 10px}
 .selo{display:inline-block;background:var(--acc-soft);color:var(--acc);font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;margin-top:4px;text-decoration:none}
@@ -170,6 +181,7 @@ textarea.inp{min-height:76px;resize:vertical}
   <main>
     <!-- APLICAÇÕES (tela inicial) -->
     <section id="t-apl">
+      <div class="apl-topo so-admin hidden"><button type="button" class="mais" id="b-mais" aria-label="Mais opções">⋮<span class="bd hidden" id="b-mais-n"></span></button></div>
       <button class="btn" id="b-nova" style="margin-top:0;margin-bottom:14px">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         Nova aplicação
@@ -252,7 +264,7 @@ textarea.inp{min-height:76px;resize:vertical}
       <button class="voltar" id="b-voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Aplicações</button>
       <form class="card" id="f-apl" autocomplete="off" novalidate>
         <h3 id="f-tit">Nova aplicação</h3>
-        <p class="faixa-rc hidden" id="f-rc-aviso">Este animal será separado do lote e vai para a lista de rechaços. Brinco ou caravana é obrigatório.</p>
+        <p class="faixa-rc hidden" id="f-rc-aviso">Este animal será separado do lote e vai para a lista de rechaços.</p>
         <p class="hint">Campos com * são obrigatórios</p>
         <!-- FOTO EM PRIMEIRO: é a prioridade da ronda -->
         <div id="f-foto-area">
@@ -260,9 +272,9 @@ textarea.inp{min-height:76px;resize:vertical}
           <div class="thumbs" id="f-fotos"></div>
           <button type="button" class="fbig" id="b-camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg><span id="b-camera-t">Tirar foto</span></button>
           <button type="button" class="fgal" id="b-galeria"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>Escolher da galeria</button>
-          <p class="hint" id="f-fotos-n" style="text-align:center;margin:6px 0 0">Até 5 fotos</p>
+          <p class="hint" id="f-fotos-n" style="text-align:center;margin:6px 0 0">Foto do brinco obrigatória · 1 foto</p>
           <input type="file" id="in-camera" accept="image/*" capture="environment" class="hidden">
-          <input type="file" id="in-galeria" accept="image/*" multiple class="hidden">
+          <input type="file" id="in-galeria" accept="image/*" class="hidden">
         </div>
         <div class="row">
           <div><label class="lab" for="linha">Linha *</label><select class="inp" id="linha"></select></div>
@@ -270,6 +282,7 @@ textarea.inp{min-height:76px;resize:vertical}
         </div>
         <div id="cur-aviso"></div>
         <div id="cur-info"></div>
+        <div id="f-ident">
         <div class="row">
           <div><label class="lab" for="brinco">Brinco (amarelo)</label>
             <div class="combo"><input class="inp" id="brinco" autocapitalize="characters" autocomplete="off" placeholder="Nº do brinco">
@@ -279,6 +292,8 @@ textarea.inp{min-height:76px;resize:vertical}
         <input type="file" id="in-ocr" accept="image/*" capture="environment" class="hidden">
         <div id="ocr-status"></div>
         <div id="animal-res"></div>
+        </div>
+        <p class="hint" id="f-ident-peao" style="margin-top:14px">📷 A foto do brinco é obrigatória: o administrador digita o número depois, olhando a foto.</p>
 
 
         <label class="lab" for="motivo">Motivo *</label>
@@ -320,6 +335,30 @@ textarea.inp{min-height:76px;resize:vertical}
       </div>
       <p class="resumo" id="h-resumo"></p>
       <div id="h-lista"></div>
+    </section>
+
+    <!-- DIGITAR BRINCOS (só administrador) -->
+    <section id="t-brincos" class="hidden">
+      <button class="voltar" id="b-voltar-br"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Aplicações</button>
+      <div id="br-lista-v">
+        <div class="card"><h3>Digitar brincos</h3><p class="hint" id="br-resumo">Lançamentos sem brinco, dos mais antigos para os mais novos.</p></div>
+        <div id="br-lista"></div>
+      </div>
+      <div id="br-edit" class="hidden">
+        <div class="card">
+          <p class="hint" id="br-pos" style="margin:0 0 6px"></p>
+          <div class="br-foto" id="br-foto"><span>Sem foto</span></div>
+          <div class="br-fotos-nav hidden" id="br-fotos-nav"><button type="button" class="btn sec" id="br-ant">‹ Foto anterior</button><button type="button" class="btn sec" id="br-prox-f">Próxima foto ›</button></div>
+          <div class="br-info" id="br-info"></div>
+          <div class="row">
+            <div><label class="lab" for="br-brinco">Brinco (amarelo)</label><input class="inp" id="br-brinco" autocapitalize="characters" autocomplete="off" inputmode="text" placeholder="Nº do brinco"></div>
+            <div><label class="lab" for="br-caravana">Caravana</label><input class="inp" id="br-caravana" autocapitalize="characters" autocomplete="off" placeholder="Nº da caravana"></div>
+          </div>
+          <div id="br-animal"></div>
+          <button type="button" class="btn" id="br-salvar">Salvar e próximo</button>
+          <button type="button" class="btn sec" id="br-pular">Pular</button>
+        </div>
+      </div>
     </section>
 
     <!-- MAPA DE RONDA -->
@@ -808,9 +847,26 @@ const db = {
     if(DEMO){
       if(!navigator.onLine) throw new Error('Failed to fetch');
       if(demoDados.some(x=>x.id===dados.id)){ const e=new Error('duplicate key'); e.code='23505'; throw e; }
-      demoDados.unshift({...dados,criado_em:new Date().toISOString(),cancelado:false}); return;
+      const of=ehAdmin()&&(dados.brinco||dados.caravana);
+      demoDados.unshift({...dados,criado_em:new Date().toISOString(),cancelado:false,brinco_conferido_por:of?nomeUsuario():null,brinco_conferido_em:of?new Date().toISOString():null}); return;
     }
     const {error}=await sb.from('aplicacoes').insert(dados);
+    if(error) throw error;
+  },
+  // lançamentos que ainda não têm brinco conferido (mais antigos primeiro)
+  async pendentesBrinco(){
+    if(DEMO){ if(!navigator.onLine) throw new Error('Failed to fetch'); return demoDados.filter(r=>!r.cancelado&&!r.brinco_conferido_em).sort((a,b)=>horaDe(a).localeCompare(horaDe(b))); }
+    const {data,error}=await sb.from('aplicacoes').select('*').is('brinco_conferido_em',null).eq('cancelado',false).order('data').order('lancado_em').limit(500);
+    if(error) throw error; return data;
+  },
+  async contarPendentesBrinco(){
+    if(DEMO) return demoDados.filter(r=>!r.cancelado&&!r.brinco_conferido_em).length;
+    const {count,error}=await sb.from('aplicacoes').select('id',{count:'exact',head:true}).is('brinco_conferido_em',null).eq('cancelado',false);
+    if(error) throw error; return count||0;
+  },
+  async conferirBrinco(id,{brinco,caravana,animal_id}){
+    if(DEMO){ if(!navigator.onLine) throw new Error('Failed to fetch'); Object.assign(demoDados.find(x=>x.id===id),{brinco:brinco||null,caravana:caravana||null,animal_id:animal_id||undefined,brinco_conferido_por:nomeUsuario(),brinco_conferido_em:new Date().toISOString()}); return; }
+    const {error}=await sb.rpc('conferir_brinco',{p_id:id,p_brinco:brinco||null,p_caravana:caravana||null,p_animal_id:animal_id||null});
     if(error) throw error;
   },
   async uploadFoto(path, blob){
@@ -821,7 +877,10 @@ const db = {
   async editar(id, campos){
     if(DEMO){
       if(!navigator.onLine) throw new Error('Failed to fetch');
-      Object.assign(demoDados.find(x=>x.id===id),campos,{editado_em:new Date().toISOString(),editado_por:nomeUsuario()}); return;
+      const ant=demoDados.find(x=>x.id===id), mudouBr=('brinco' in campos||'caravana' in campos)&&(campos.brinco!==ant.brinco||campos.caravana!==ant.caravana);
+      Object.assign(ant,campos,{editado_em:new Date().toISOString(),editado_por:nomeUsuario()});
+      if(mudouBr) Object.assign(ant, ehAdmin()&&(campos.brinco||campos.caravana)?{brinco_conferido_por:nomeUsuario(),brinco_conferido_em:new Date().toISOString()}:{brinco_conferido_por:null,brinco_conferido_em:null});
+      return;
     }
     const {error}=await sb.from('aplicacoes').update(campos).eq('id',id);
     if(error) throw error;
@@ -925,6 +984,80 @@ async function entrar(){
   document.querySelectorAll('.so-admin').forEach(el=>el.classList.toggle('hidden',!ehAdmin()));
   carregarSugestoes(); aba('t-apl'); atualizarStatus(); checarConexao(); carregarLotes(); carregarAnimais();
 }
+
+/* ---------- digitar brincos (administrador) ---------- */
+let filaBr=[], brIdx=0, brFoto=0;
+async function atualizarContadorBrincos(){
+  if(!ehAdmin()) return;
+  try{ const n=await comTempo(db.contarPendentesBrinco(),8000); $('b-mais-n').textContent=n>99?'99+':n; $('b-mais-n').classList.toggle('hidden',!n); }catch(e){}
+}
+$('b-mais').addEventListener('click',async()=>{
+  const n=$('b-mais-n').classList.contains('hidden')?0:$('b-mais-n').textContent;
+  const e=await modal({titulo:'Mais opções',sim:'Fechar',soFechar:true,acoes:[{v:'br',t:`Digitar brincos${n?` (${n})`:''}`}]});
+  if(e==='br') abrirDigitarBrincos();
+});
+$('b-voltar-br').addEventListener('click',()=>{ if(!$('br-edit').classList.contains('hidden')){ mostrarListaBr(); } else aba('t-apl'); });
+async function abrirDigitarBrincos(){
+  aba('t-brincos'); window.scrollTo(0,0); mostrarListaBr();
+  $('br-lista').innerHTML='<div class="carreg">Carregando…</div>';
+  try{ filaBr=await comTempo(db.pendentesBrinco(),15000); }
+  catch(err){ $('br-lista').innerHTML=`<div class="vazio">${esc(ehErroRede(err)?'Sem conexão. Para digitar os brincos o celular precisa estar conectado.':msgErro(err))}</div>`; return; }
+  renderListaBr();
+}
+function mostrarListaBr(){ $('br-lista-v').classList.remove('hidden'); $('br-edit').classList.add('hidden'); renderListaBr(); }
+function renderListaBr(){
+  $('br-resumo').textContent = filaBr.length ? `${filaBr.length} lançamento(s) sem brinco, dos mais antigos para os mais novos.` : 'Tudo em dia: nenhum lançamento sem brinco.';
+  $('br-lista').innerHTML = filaBr.map((r,i)=>`<button type="button" class="br-item" data-i="${i}">
+      <span class="mini" data-foto="${esc((r.fotos||[])[0]||'')}">${(r.fotos||[]).length?'':'sem foto'}</span>
+      <span><b>${esc(nomeCurral(r.linha,r.curral))}</b> · ${esc(fmtISO(r.data))} ${fmtHora(horaDe(r))}${r.tipo==='rechaco'?' <span class="selo rc">Rechaço</span>':''}
+      <small>${esc((r.medicacoes||[]).map(m=>m.medicacao).join(', '))} · ${esc(r.responsavel||'')}</small>
+      ${r.brinco||r.caravana?`<small>Digitado no curral: ${esc([r.brinco,r.caravana].filter(Boolean).join(' · '))}</small>`:''}</span></button>`).join('') || '<div class="vazio">✓ Nenhum lançamento esperando brinco.</div>';
+  $('br-lista').querySelectorAll('.mini[data-foto]').forEach(el=>{ if(el.dataset.foto) urlDaFoto(el.dataset.foto).then(u=>{ if(u) el.style.backgroundImage=`url("${u}")`; }); });
+}
+$('br-lista').addEventListener('click',e=>{ const b=e.target.closest('.br-item'); if(b) abrirItemBr(+b.dataset.i); });
+function abrirItemBr(i){
+  if(i>=filaBr.length){ mostrarListaBr(); toast('✓ Fila terminada'); atualizarContadorBrincos(); return; }
+  brIdx=i; brFoto=0; const r=filaBr[i];
+  $('br-lista-v').classList.add('hidden'); $('br-edit').classList.remove('hidden'); window.scrollTo(0,0);
+  $('br-pos').textContent=`${i+1} de ${filaBr.length}`;
+  $('br-info').innerHTML=`<b style="font-size:20px">Curral ${esc(nomeCurral(r.linha,r.curral))}</b> · ${esc(fmtISO(r.data))} às ${fmtHora(horaDe(r))}${r.tipo==='rechaco'?' <span class="selo rc">Rechaço</span>':''}<br>
+    ${esc((r.medicacoes||[]).map(m=>m.medicacao+' '+fmtML(m.dose_ml)).join(', '))} · ${esc(r.motivo||'')}<br>
+    <span style="color:var(--muted)">${esc([r.dono,r.lote?'Lote '+r.lote:'',`lançado por ${r.responsavel||''}`].filter(Boolean).join(' · '))}</span>`;
+  $('br-brinco').value=r.brinco||''; $('br-caravana').value=r.caravana||''; $('br-animal').innerHTML='';
+  mostrarFotoBr(); setTimeout(()=>$('br-brinco').focus(),150);
+}
+function mostrarFotoBr(){
+  const r=filaBr[brIdx], f=r.fotos||[];
+  $('br-fotos-nav').classList.toggle('hidden',f.length<2);
+  if(!f.length){ $('br-foto').innerHTML='<span>Sem foto</span>'; return; }
+  $('br-foto').innerHTML='<span>Carregando foto…</span>';
+  urlDaFoto(f[brFoto]).then(u=>{ $('br-foto').innerHTML = u ? `<img src="${esc(u)}" alt="Foto ${brFoto+1} de ${f.length}">` : '<span>Foto não disponível</span>'; });
+}
+$('br-foto').addEventListener('click',()=>{ const im=$('br-foto').querySelector('img'); if(im) abrirVisor(im.src); });
+$('br-ant').addEventListener('click',()=>{ const n=(filaBr[brIdx].fotos||[]).length; brFoto=(brFoto-1+n)%n; mostrarFotoBr(); });
+$('br-prox-f').addEventListener('click',()=>{ const n=(filaBr[brIdx].fotos||[]).length; brFoto=(brFoto+1)%n; mostrarFotoBr(); });
+$('br-brinco').addEventListener('input',()=>{
+  const q=$('br-brinco').value.trim(); if(!ANIMAIS.length || q.length<3){ $('br-animal').innerHTML=''; return; }
+  const r=filaBr[brIdx], res=buscarAnimais(q,{linha:r.linha,curral:r.curral,campo:'brinco'});
+  const top=res[0];
+  $('br-animal').innerHTML = top && top._p>=100 ? `<p class="hint" style="color:var(--pri);font-weight:700">✓ No cadastro: brinco ${esc(top.brinco)}${top.caravana?' · caravana '+esc(top.caravana):''}${top.lote?' · lote '+esc(top.lote):''}</p>`
+    : top ? `<p class="hint">Parecido no cadastro: <b>${esc(top.brinco||'')}</b> — confira a foto.</p>` : '<p class="hint" style="color:var(--acc);font-weight:700">Não encontrado no cadastro de animais — confira a foto.</p>';
+});
+$('br-salvar').addEventListener('click',async()=>{
+  const r=filaBr[brIdx]; const brinco=$('br-brinco').value.trim().toUpperCase(), caravana=$('br-caravana').value.trim().toUpperCase();
+  if(!brinco && !caravana){ toast('Digite o brinco ou a caravana'); $('br-brinco').focus(); return; }
+  let animal_id=null; if(ANIMAIS.length && brinco){ const t=buscarAnimais(brinco,{linha:r.linha,curral:r.curral,campo:'brinco'})[0]; if(t&&t._p>=100) animal_id=t.id; }
+  const b=$('br-salvar'); b.disabled=true; b.textContent='Salvando…';
+  try{
+    await comTempo(db.conferirBrinco(r.id,{brinco,caravana,animal_id}),15000);
+    filaBr.splice(brIdx,1); toast('✔ Brinco salvo · lançamento oficial');
+    atualizarContadorBrincos(); abrirItemBr(brIdx);
+  }catch(err){ modal({titulo:'Não foi possível salvar',texto:ehErroRede(err)?'Sem conexão. Tente de novo quando o celular conectar.':msgErro(err),sim:'Entendi',soFechar:true}); }
+  finally{ b.disabled=false; b.textContent='Salvar e próximo'; }
+});
+$('br-pular').addEventListener('click',()=>abrirItemBr(brIdx+1));
+$('br-brinco').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('br-caravana').focus(); } });
+$('br-caravana').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('br-salvar').click(); } });
 
 /* ---------- mapa de risco sanitário ---------- */
 const FAIXAS=[
@@ -1042,8 +1175,10 @@ $('u-av').addEventListener('click',async()=>{
 /* ---------- navegação ---------- */
 function aba(id){
   if((id==='t-exp'||id==='t-usu'||id==='t-rc'||id==='t-animal') && !ehAdmin()) id='t-apl';
-  ['t-apl','t-form','t-hist','t-exp','t-usu','t-rc','t-animal','t-mapa'].forEach(s=>$(s).classList.toggle('hidden',s!==id));
-  const nav = (id==='t-form'||id==='t-mapa') ? 't-apl' : id==='t-animal' ? 't-rc' : id;
+  if(id==='t-brincos' && !ehAdmin()) id='t-apl';
+  ['t-apl','t-form','t-hist','t-exp','t-usu','t-rc','t-animal','t-mapa','t-brincos'].forEach(s=>$(s).classList.toggle('hidden',s!==id));
+  const nav = (id==='t-form'||id==='t-mapa'||id==='t-brincos') ? 't-apl' : id==='t-animal' ? 't-rc' : id;
+  if(id==='t-apl') atualizarContadorBrincos();
   if(id==='t-mapa') renderMapa();
   document.querySelectorAll('.nav button').forEach(b=> b.dataset.t===nav ? b.setAttribute('aria-current','page') : b.removeAttribute('aria-current'));
   window.scrollTo(0,0);
@@ -1180,7 +1315,7 @@ function tabela(lista, comData=false){
       <td class="hr">${comData?esc(fmtISO(r.data).slice(0,5))+'<br>':''}${fmtHora(horaDe(r))}${r.pendente?'<span class="st pe" title="Aguardando envio" aria-label="Aguardando envio">⏱</span>':'<span class="st ok" title="Lançada" aria-label="Lançada">✓</span>'}</td>
       <td class="cl">${esc(r.linha)}</td>
       <td class="cl">${esc(pad2(r.curral))}</td>
-      <td class="md">${(r.medicacoes||[]).map(m=>`<div>${esc(m.medicacao)} <span class="ml">${esc(fmtML(m.dose_ml))}</span></div>`).join('')}${r.motivo?`<div class="motivo">Motivo: ${esc(r.motivo)}</div>`:''}${(r.lote||r.dias!=null||r.dono)?`<div class="motivo">${[r.dono?esc(r.dono):'',r.lote?'Lote '+esc(r.lote):'',r.dias!=null?esc(r.dias)+' dias de baia':''].filter(Boolean).join(' · ')}</div>`:''}${(r.brinco||r.caravana||(r.fotos||[]).length)?`<div class="motivo">${[r.brinco?'Brinco '+esc(r.brinco):'',r.caravana?'Caravana '+esc(r.caravana):'',(r.fotos||[]).length?'📷 '+(r.fotos||[]).length:''].filter(Boolean).join(' · ')}</div>`:''}${r.tipo==='rechaco'?'<span class="selo rc">Rechaço</span> ':''}${r.cancelado?'<span class="selo">Cancelada</span>':''}${r.editado_em&&!r.cancelado?'<span class="selo ed">Editada</span>':''}${r.pendente?`<span class="selo pend">${r.erro?'Erro no envio':'Aguardando envio'}</span>`:''}</td>
+      <td class="md">${(r.medicacoes||[]).map(m=>`<div>${esc(m.medicacao)} <span class="ml">${esc(fmtML(m.dose_ml))}</span></div>`).join('')}${r.motivo?`<div class="motivo">Motivo: ${esc(r.motivo)}</div>`:''}${(r.lote||r.dias!=null||r.dono)?`<div class="motivo">${[r.dono?esc(r.dono):'',r.lote?'Lote '+esc(r.lote):'',r.dias!=null?esc(r.dias)+' dias de baia':''].filter(Boolean).join(' · ')}</div>`:''}${(r.brinco||r.caravana||(r.fotos||[]).length)?`<div class="motivo">${[r.brinco?'Brinco '+esc(r.brinco)+(r.brinco_conferido_em?' ✓':''):'',r.caravana?'Caravana '+esc(r.caravana):'',(r.fotos||[]).length?'📷 '+(r.fotos||[]).length:''].filter(Boolean).join(' · ')}</div>`:''}${!r.cancelado&&!r.brinco_conferido_em&&!r.pendente?'<span class="selo sb">Sem brinco</span> ':''}${r.tipo==='rechaco'?'<span class="selo rc">Rechaço</span> ':''}${r.cancelado?'<span class="selo">Cancelada</span>':''}${r.editado_em&&!r.cancelado?'<span class="selo ed">Editada</span>':''}${r.pendente?`<span class="selo pend">${r.erro?'Erro no envio':'Aguardando envio'}</span>`:''}</td>
     </tr>`).join('')}</tbody></table>`;
 }
 function contagem(lista){
@@ -1227,7 +1362,7 @@ async function abrirDetalhe(r, recarregar){
     ${r.lote?`<dt>Lote</dt><dd>${esc(r.lote)}</dd>`:''}
     ${r.dias!=null?`<dt>Dias de baia</dt><dd>${esc(r.dias)}</dd>`:''}
     ${r.dono?`<dt>Proprietário</dt><dd>${esc(r.dono)}</dd>`:''}
-    ${r.brinco?`<dt>Brinco</dt><dd>${esc(r.brinco)}</dd>`:''}
+    <dt>Brinco</dt><dd>${r.brinco?esc(r.brinco):'—'}${r.brinco_conferido_em?`<br><small>✓ oficial · conferido por ${esc(r.brinco_conferido_por||'')} em ${esc(fmtISO(hojeISO(new Date(r.brinco_conferido_em))))} às ${fmtHora(r.brinco_conferido_em)}</small>`:'<br><small>Aguardando o administrador digitar</small>'}</dd>
     ${r.caravana?`<dt>Caravana</dt><dd>${esc(r.caravana)}</dd>`:''}
     <dt>Responsável</dt><dd>${esc(r.responsavel)}</dd>
     ${(r.fotos||[]).length?`<dt>Fotos</dt><dd><div class="mfotos" id="det-fotos">${(r.fotos||[]).map(f=>`<button type="button" class="th" data-path="${esc(f)}" aria-label="Ver foto"></button>`).join('')}</div></dd>`:''}
@@ -1455,7 +1590,7 @@ $('in-ocr').addEventListener('change',async e=>{
 });
 
 let editando=null, fotosForm=[], fotoSel=0, tipoForm='aplicacao'; // [{path, blob?, nova:bool}]
-const MAX_FOTOS=5;
+const MAX_FOTOS=1;
 function srcDaFoto(f){ if(f.blob){ f._u=f._u||URL.createObjectURL(f.blob); return Promise.resolve(f._u); } return urlDaFoto(f.path); }
 function renderFotosForm(){
   const n=fotosForm.length; if(fotoSel>=n) fotoSel=Math.max(0,n-1);
@@ -1463,7 +1598,7 @@ function renderFotosForm(){
   $('f-grande').classList.toggle('hidden',!n);
   $('b-camera-t').textContent = n ? 'Tirar outra foto' : 'Tirar foto';
   $('b-camera').classList.toggle('hidden',n>=MAX_FOTOS); $('b-galeria').classList.toggle('hidden',n>=MAX_FOTOS);
-  $('f-fotos-n').textContent = n ? `${n} de ${MAX_FOTOS} fotos` : `Até ${MAX_FOTOS} fotos`;
+  $('f-fotos-n').textContent = n ? 'Para trocar, apague a foto e tire outra' : 'Foto do brinco obrigatória · 1 foto';
   if(n){ const img=$('f-grande-img'); img.removeAttribute('src'); const f=fotosForm[fotoSel]; srcDaFoto(f).then(x=>{ if(x && fotosForm[fotoSel]===f) img.src=x; }); }
   // miniaturas só quando há mais de uma foto
   $('f-fotos').innerHTML = n>1 ? fotosForm.map((f,i)=>`<button type="button" class="th${i===fotoSel?' sel':''}" data-i="${i}" aria-label="Ver foto ${i+1}"><img data-i="${i}" alt="Foto ${i+1}"></button>`).join('') : '';
@@ -1471,7 +1606,7 @@ function renderFotosForm(){
 }
 async function adicionarFotos(files){
   for(const file of files){
-    if(fotosForm.length>=MAX_FOTOS){ toast(`Máximo de ${MAX_FOTOS} fotos`); break; }
+    if(fotosForm.length>=MAX_FOTOS){ toast("Só 1 foto por lançamento"); break; }
     try{ const blob=await comprimirFoto(file); fotosForm.push({blob,nova:true}); fotoSel=fotosForm.length-1; }
     catch(e){ toast(e.message||'Não foi possível usar a foto'); }
   }
@@ -1488,6 +1623,7 @@ $('motivo').addEventListener('change',()=>{ const o=$('motivo').value===OUTRA; $
 function abrirForm(r=null, tipo='aplicacao'){
   editando = (r && r.id) ? r : null;
   tipoForm = editando ? (editando.tipo||'aplicacao') : tipo;
+  $('f-ident').classList.toggle('hidden',!ehAdmin()); $('f-ident-peao').classList.toggle('hidden',ehAdmin());
   const rc = tipoForm==='rechaco';
   $('t-form').classList.toggle('modo-rc',rc); $('f-rc-aviso').classList.toggle('hidden',!rc);
   ['linha','obs','motivo-outro','brinco','caravana'].forEach(i=>$(i).value=''); preencherCurrais();
@@ -1554,7 +1690,11 @@ $('f-apl').addEventListener('submit', async e=>{
   }
   const obs=$('obs').value.trim()||null;
   const brinco=$('brinco').value.trim().toUpperCase()||null, caravana=$('caravana').value.trim().toUpperCase()||null;
-  if(tipoForm==='rechaco' && !brinco && !caravana){ toast('No rechaço, informe o brinco ou a caravana do animal'); $('brinco').focus(); return; }
+  // foto do brinco é obrigatória em todo lançamento novo
+  if(!fotosForm.length && (!editando || tipoForm==='rechaco')){
+    await modal({titulo:'Falta a foto do brinco',texto:'A foto do brinco é obrigatória. Tire a foto (ou escolha da galeria) antes de salvar.',sim:'Tirar a foto',soFechar:true});
+    $('f-foto-area').scrollIntoView({block:'center',behavior:'smooth'}); return;
+  }
   // dados do animal/curral no momento da aplicação (ficam gravados no histórico)
   const rcS=resumoCurral(linha,curral);
   const animal_id=animalSel?animalSel.id:null;
@@ -1647,7 +1787,7 @@ function renderRechacos(){
   $('rc-resumo').textContent = lista.length ? `${ativos} animal(is) rechaçado(s)` : '';
   if(!lista.length){ $('rc-lista').innerHTML='<div class="vazio">Nenhum animal rechaçado.</div>'; return; }
   $('rc-lista').innerHTML=lista.map(r=>`<button type="button" class="rc-item${r.cancelado?' can':''}" data-id="${esc(r.id)}">
-    <b>${esc(r.brinco?'Brinco '+r.brinco:'Caravana '+r.caravana)}</b>${r.brinco&&r.caravana?` · caravana ${esc(r.caravana)}`:''}
+    <b>${esc(r.brinco?'Brinco '+r.brinco:r.caravana?'Caravana '+r.caravana:'Brinco ainda não digitado')}</b>${r.brinco&&r.caravana?` · caravana ${esc(r.caravana)}`:''}
     <small>Rechaçado em ${esc(fmtISO(r.data))} às ${fmtHora(horaDe(r))} · saiu do curral <b style="font-size:15px">${esc(nomeCurral(r.linha,r.curral))}</b>${r.lote?' · lote '+esc(r.lote):''}</small>
     <small>${esc(r.motivo||'')} · ${(r.medicacoes||[]).map(m=>esc(m.medicacao)+' '+esc(fmtML(m.dose_ml))).join(', ')}</small>
     <small>Por ${esc(r.responsavel||'')}${(r.fotos||[]).length?' · 📷 '+(r.fotos||[]).length:''}${r.pendente?' · ⏱ aguardando envio':''}${r.cancelado?' · CANCELADO':''}</small>
@@ -1660,7 +1800,7 @@ $('b-voltar-rc').addEventListener('click',()=>aba('t-rc'));
 let cacheAnimal=[];
 async function abrirHistoricoAnimal(r){
   aba('t-animal');
-  $('an-tit').textContent = r.brinco ? `Brinco ${r.brinco}` : `Caravana ${r.caravana||''}`;
+  $('an-tit').textContent = r.brinco ? `Brinco ${r.brinco}` : r.caravana ? `Caravana ${r.caravana}` : 'Brinco ainda não digitado';
   $('an-sub').textContent = [r.caravana&&r.brinco?'Caravana '+r.caravana:'', r.lote?'Lote '+r.lote:'', r.dono||''].filter(Boolean).join(' · ');
   $('an-lista').innerHTML='<div class="carreg">Carregando…</div>';
   try{
@@ -1693,7 +1833,7 @@ async function dadosExport(){
 const COLS=['Data','Hora','Linha','Curral','Lote','Dias de baia','Proprietário','Brinco','Caravana','Motivo','Medicação','Dose (ml)','Responsável','Observação','Fotos','Situação'];
 // Uma linha por medicação (facilita somar doses no Excel)
 const linhas=regs=>regs.flatMap(r=>(r.medicacoes||[]).map(m=>[fmtISO(r.data),fmtHora(horaDe(r)),r.linha,pad2(r.curral),r.lote||'',r.dias!=null?Number(r.dias):'',r.dono||'',r.brinco||'',r.caravana||'',r.motivo||'',m.medicacao,Number(m.dose_ml),r.responsavel,r.obs||'',(r.fotos||[]).length||'',
-  (r.tipo==='rechaco'?'Rechaço de bateria · ':'')+(r.cancelado?`Cancelada: ${r.cancelado_motivo||''}`:(r.editado_em?'Aplicada (editada)':'Aplicada'))]));
+  (r.tipo==='rechaco'?'Rechaço de bateria · ':'')+(r.cancelado?`Cancelada: ${r.cancelado_motivo||''}`:(r.editado_em?'Aplicada (editada)':'Aplicada'))+(r.cancelado?'':(r.brinco_conferido_em?' · brinco oficial':' · aguardando brinco'))]));
 const nomeArq=(de,ate,ext)=>`ronda_sanitaria_${de}_a_${ate}.${ext}`;
 
 $('e-xls').addEventListener('click', async ()=>{
