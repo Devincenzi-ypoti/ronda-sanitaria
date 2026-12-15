@@ -187,7 +187,11 @@ textarea.inp{min-height:76px;resize:vertical}
     .icob svg{width:22px;height:22px}
     .cinfo{display:flex;flex-wrap:wrap;gap:6px 14px;background:var(--pri-soft);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:14px}
     .cinfo b{font-weight:700}
-    .cinfo.vazio{background:#f1f1f1;color:var(--muted)}
+    .cinfo.vazio{background:#f1f1f1;color:var(--muted);font-size:16px}
+    .cinfo2{margin-top:12px;background:var(--pri-soft);border:2px solid #9fd3b6;border-radius:14px;padding:12px 14px;display:grid;gap:10px}
+    .cinfo2 small{display:block;font-size:14px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+    .cinfo2 b{display:block;font-size:20px;font-weight:800;line-height:1.25;color:var(--ink)}
+    .cinfo2 .ci-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     .ostat{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted);margin-top:8px}
     .ostat .bar{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.ostat .bar i{display:block;height:100%;background:var(--pri);width:0;transition:width .2s}
     .cands{margin-top:8px;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
@@ -551,6 +555,9 @@ function indexarAnimais(){
     if(!a.linha||!a.curral) continue; const k=a.linha+'-'+a.curral; const l=porCurral.get(k)||[]; l.push(a); porCurral.set(k,l);
   }
 }
+// Curral sempre com 2 algarismos: A01, A02 … P10
+const pad2=c=>/^\d+$/.test(String(c??''))?String(Number(c)).padStart(2,'0'):String(c??'');
+const nomeCurral=(L,c)=>`${L||''}${pad2(c)}`;
 /* ---------- lotes ativos (BovinoOS) ---------- */
 let LOTES=[], lotesPorCurral=new Map(), lotesInfo={quando:null,total:0,ok:null,msg:''};
 function indexarLotes(){ lotesPorCurral=new Map(); for(const l of LOTES){ if(!l.linha||!l.curral) continue; const k=l.linha+'-'+l.curral; const a=lotesPorCurral.get(k)||[]; a.push(l); lotesPorCurral.set(k,a); } }
@@ -1079,8 +1086,8 @@ function tabela(lista, comData=false){
     lista.map(r=>`<tr tabindex="0" data-id="${esc(r.id)}" class="${r.cancelado?'can':''}${r.pendente?' pend':''}">
       <td class="hr">${comData?esc(fmtISO(r.data).slice(0,5))+'<br>':''}${fmtHora(horaDe(r))}${r.pendente?'<span class="st pe" title="Aguardando envio" aria-label="Aguardando envio">⏱</span>':'<span class="st ok" title="Lançada" aria-label="Lançada">✓</span>'}</td>
       <td class="cl">${esc(r.linha)}</td>
-      <td class="cl">${esc(r.curral)}</td>
-      <td class="md">${(r.medicacoes||[]).map(m=>`<div>${esc(m.medicacao)} <span class="ml">${esc(fmtML(m.dose_ml))}</span></div>`).join('')}${r.motivo?`<div class="motivo">Motivo: ${esc(r.motivo)}</div>`:''}${(r.lote||r.dias!=null)?`<div class="motivo">${[r.lote?'Lote '+esc(r.lote):'',r.dias!=null?esc(r.dias)+' dias':''].filter(Boolean).join(' · ')}</div>`:''}${(r.brinco||r.caravana||(r.fotos||[]).length)?`<div class="motivo">${[r.brinco?'Brinco '+esc(r.brinco):'',r.caravana?'Caravana '+esc(r.caravana):'',(r.fotos||[]).length?'📷 '+(r.fotos||[]).length:''].filter(Boolean).join(' · ')}</div>`:''}${r.tipo==='rechaco'?'<span class="selo rc">Rechaço</span> ':''}${r.cancelado?'<span class="selo">Cancelada</span>':''}${r.editado_em&&!r.cancelado?'<span class="selo ed">Editada</span>':''}${r.pendente?`<span class="selo pend">${r.erro?'Erro no envio':'Aguardando envio'}</span>`:''}</td>
+      <td class="cl">${esc(pad2(r.curral))}</td>
+      <td class="md">${(r.medicacoes||[]).map(m=>`<div>${esc(m.medicacao)} <span class="ml">${esc(fmtML(m.dose_ml))}</span></div>`).join('')}${r.motivo?`<div class="motivo">Motivo: ${esc(r.motivo)}</div>`:''}${(r.lote||r.dias!=null||r.dono)?`<div class="motivo">${[r.dono?esc(r.dono):'',r.lote?'Lote '+esc(r.lote):'',r.dias!=null?esc(r.dias)+' dias de baia':''].filter(Boolean).join(' · ')}</div>`:''}${(r.brinco||r.caravana||(r.fotos||[]).length)?`<div class="motivo">${[r.brinco?'Brinco '+esc(r.brinco):'',r.caravana?'Caravana '+esc(r.caravana):'',(r.fotos||[]).length?'📷 '+(r.fotos||[]).length:''].filter(Boolean).join(' · ')}</div>`:''}${r.tipo==='rechaco'?'<span class="selo rc">Rechaço</span> ':''}${r.cancelado?'<span class="selo">Cancelada</span>':''}${r.editado_em&&!r.cancelado?'<span class="selo ed">Editada</span>':''}${r.pendente?`<span class="selo pend">${r.erro?'Erro no envio':'Aguardando envio'}</span>`:''}</td>
     </tr>`).join('')}</tbody></table>`;
 }
 function contagem(lista){
@@ -1120,12 +1127,12 @@ async function abrirDetalhe(r, recarregar){
     ${rc?'<dt>Tipo</dt><dd><span class="selo rc" style="font-size:15px">Rechaço de bateria</span> animal separado do lote</dd>':''}
     <dt>Situação</dt><dd>${situacao}</dd>
     <dt>Data</dt><dd>${esc(fmtISO(r.data))} às ${fmtHora(horaDe(r))}</dd>
-    <dt>Curral</dt><dd><b>${esc(r.linha)}${esc(r.curral)}</b> (linha ${esc(r.linha)}, curral ${esc(r.curral)})</dd>
+    <dt>Curral</dt><dd><b>${esc(nomeCurral(r.linha,r.curral))}</b></dd>
     <dt>Motivo</dt><dd>${esc(r.motivo||'—')}</dd>
     <dt>Medicações</dt><dd>${(r.medicacoes||[]).map(m=>`${esc(m.medicacao)} · ${esc(fmtML(m.dose_ml))}`).join('<br>')}</dd>
     ${r.lote?`<dt>Lote</dt><dd>${esc(r.lote)}</dd>`:''}
-    ${r.dias!=null?`<dt>Dias</dt><dd>${esc(r.dias)} dias de confinamento</dd>`:''}
-    ${r.dono?`<dt>Dono</dt><dd>${esc(r.dono)}</dd>`:''}
+    ${r.dias!=null?`<dt>Dias de baia</dt><dd>${esc(r.dias)}</dd>`:''}
+    ${r.dono?`<dt>Proprietário</dt><dd>${esc(r.dono)}</dd>`:''}
     ${r.brinco?`<dt>Brinco</dt><dd>${esc(r.brinco)}</dd>`:''}
     ${r.caravana?`<dt>Caravana</dt><dd>${esc(r.caravana)}</dd>`:''}
     <dt>Responsável</dt><dd>${esc(r.responsavel)}</dd>
@@ -1199,11 +1206,9 @@ $('linha').innerHTML='<option value="">Linha…</option>'+LINHAS.map(L=>`<option
 function preencherCurrais(){
   const L=$('linha').value, atual=$('curral').value, f=feitosHoje();
   const maxC=Math.max(CURRAIS_POR_LINHA,...LOTES.filter(l=>l.linha===L).map(l=>Number(l.curral)||0));
-  const temDados=LOTES.length||ANIMAIS.length;
   $('curral').innerHTML='<option value="">Curral…</option>'+(L?Array.from({length:maxC},(_,i)=>{
     const c=String(i+1), r=f.get(L+'-'+c), ed=r&&editando&&r.id===editando.id;
-    const rc=resumoCurral(L,c), ocup = temDados ? (rc?` · ${rc.n} cab.`:' · vazio') : '';
-    return `<option value="${c}">${esc(L)}${c}${ocup}${r&&!ed?'  ✓ hoje':''}</option>`; }).join(''):'');
+    return `<option value="${c}">${esc(nomeCurral(L,c))}${r&&!ed?'  ✓ hoje':''}</option>`; }).join(''):'');
   $('curral').disabled=!L;
   if(atual && L) $('curral').value=atual;
   avisoCurral();
@@ -1213,9 +1218,14 @@ function avisoCurral(){
   const r0=(L&&c)?feitosHoje().get(L+'-'+c):null, r=(r0&&editando&&r0.id===editando.id)?null:r0;
   const rc=(L&&c)?resumoCurral(L,c):null;
   $('cur-info').innerHTML = (L&&c&&(ANIMAIS.length||LOTES.length)) ? (rc
-    ? `<div class="cinfo"><span>Lote <b>${esc(rc.lotes.join(', ')||'—')}</b></span><span><b>${rc.n}</b> cabeças</span><span><b>${rc.dmin===null?'—':rc.dmin===rc.dmax?rc.dmin:rc.dmin+'–'+rc.dmax}</b> dias</span>${rc.entradas&&rc.entradas.length?`<span>Entrada <b>${esc(rc.entradas.map(fmtISO).join(', '))}</b></span>`:''}<span>Proprietário <b>${esc(rc.donos.join(', ')||'—')}</b></span></div>`
-    : `<div class="cinfo vazio">Curral ${esc(L)}${esc(c)} vazio no cadastro.</div>`) : '';
-  $('cur-aviso').innerHTML = r ? `<div class="ja">O curral ${esc(L)}${esc(c)} já recebeu aplicação hoje às ${fmtHora(horaDe(r))}: ${esc((r.medicacoes||[]).map(m=>m.medicacao).join(', '))}.</div>` : '';
+    ? `<div class="cinfo2">
+        <div class="ci-l"><small>Proprietário</small><b>${esc(rc.donos.join(', ')||'—')}</b></div>
+        <div class="ci-l"><small>Lote</small><b>${esc(rc.lotes.join(', ')||'—')}</b></div>
+        <div class="ci-g"><div><small>Entrada</small><b>${esc((rc.entradas||[]).map(fmtISO).join(', ')||'—')}</b></div>
+          <div><small>Dias de baia</small><b>${rc.dmin===null?'—':rc.dmin===rc.dmax?rc.dmin:rc.dmin+'–'+rc.dmax}</b></div></div>
+      </div>`
+    : `<div class="cinfo vazio">Curral ${esc(nomeCurral(L,c))} sem lote ativo no BovinoOS.</div>`) : '';
+  $('cur-aviso').innerHTML = r ? `<div class="ja">O curral ${esc(nomeCurral(L,c))} já recebeu aplicação hoje às ${fmtHora(horaDe(r))}: ${esc((r.medicacoes||[]).map(m=>m.medicacao).join(', '))}.</div>` : '';
 }
 function escolherCurral(L,c){ $('linha').value=L; preencherCurrais(); $('curral').value=c; avisoCurral(); }
 $('linha').addEventListener('change',()=>{ $('curral').value=''; preencherCurrais(); if($('linha').value) $('curral').focus(); });
@@ -1509,7 +1519,7 @@ async function carregarHistorico(){
 }
 function renderHistorico(){
   const q=$('h-busca').value.trim().toLowerCase(), mostrarCan=$('h-can').checked;
-  const lista=cacheHist.filter(r=>(mostrarCan||!r.cancelado) && (!q || `curral ${r.curral} linha ${r.linha} ${r.linha}${r.curral} ${r.motivo||''} ${r.brinco||''} ${r.caravana||''} ${r.lote||''} ${r.dono||''} ${(r.medicacoes||[]).map(m=>m.medicacao).join(' ')} ${r.responsavel}`.toLowerCase().includes(q)));
+  const lista=cacheHist.filter(r=>(mostrarCan||!r.cancelado) && (!q || `curral ${r.curral} linha ${r.linha} ${r.linha}${r.curral} ${nomeCurral(r.linha,r.curral)} ${r.motivo||''} ${r.brinco||''} ${r.caravana||''} ${r.lote||''} ${r.dono||''} ${(r.medicacoes||[]).map(m=>m.medicacao).join(' ')} ${r.responsavel}`.toLowerCase().includes(q)));
   $('h-resumo').textContent=contagem(lista);
   if(!lista.length){ $('h-lista').innerHTML='<div class="vazio">Nenhuma aplicação neste período.</div>'; return; }
   const porDia={}; lista.forEach(r=>(porDia[r.data]=porDia[r.data]||[]).push(r));
@@ -1538,13 +1548,13 @@ async function carregarRechacos(){
 }
 function renderRechacos(){
   const q=$('rc-busca').value.trim().toLowerCase(), can=$('rc-can').checked;
-  const lista=cacheRc.filter(r=>(can||!r.cancelado) && (!q || `${r.brinco||''} ${r.caravana||''} ${r.lote||''} ${r.linha}${r.curral} ${r.dono||''} ${r.motivo||''}`.toLowerCase().includes(q)));
+  const lista=cacheRc.filter(r=>(can||!r.cancelado) && (!q || `${r.brinco||''} ${r.caravana||''} ${r.lote||''} ${r.linha}${r.curral} ${nomeCurral(r.linha,r.curral)} ${r.dono||''} ${r.motivo||''}`.toLowerCase().includes(q)));
   const ativos=lista.filter(r=>!r.cancelado).length;
   $('rc-resumo').textContent = lista.length ? `${ativos} animal(is) rechaçado(s)` : '';
   if(!lista.length){ $('rc-lista').innerHTML='<div class="vazio">Nenhum animal rechaçado.</div>'; return; }
   $('rc-lista').innerHTML=lista.map(r=>`<button type="button" class="rc-item${r.cancelado?' can':''}" data-id="${esc(r.id)}">
     <b>${esc(r.brinco?'Brinco '+r.brinco:'Caravana '+r.caravana)}</b>${r.brinco&&r.caravana?` · caravana ${esc(r.caravana)}`:''}
-    <small>Rechaçado em ${esc(fmtISO(r.data))} às ${fmtHora(horaDe(r))} · saiu do curral <b style="font-size:15px">${esc(r.linha)}${esc(r.curral)}</b>${r.lote?' · lote '+esc(r.lote):''}</small>
+    <small>Rechaçado em ${esc(fmtISO(r.data))} às ${fmtHora(horaDe(r))} · saiu do curral <b style="font-size:15px">${esc(nomeCurral(r.linha,r.curral))}</b>${r.lote?' · lote '+esc(r.lote):''}</small>
     <small>${esc(r.motivo||'')} · ${(r.medicacoes||[]).map(m=>esc(m.medicacao)+' '+esc(fmtML(m.dose_ml))).join(', ')}</small>
     <small>Por ${esc(r.responsavel||'')}${(r.fotos||[]).length?' · 📷 '+(r.fotos||[]).length:''}${r.pendente?' · ⏱ aguardando envio':''}${r.cancelado?' · CANCELADO':''}</small>
   </button>`).join('');
@@ -1586,9 +1596,9 @@ async function dadosExport(){
   $('e-info').textContent = regs.length ? `${regs.length} aplicação(ões) no relatório` : 'Nenhuma aplicação no período.';
   return regs.length ? {regs,de,ate} : null;
 }
-const COLS=['Data','Hora','Linha','Curral','Lote','Dias','Dono','Brinco','Caravana','Motivo','Medicação','Dose (ml)','Responsável','Observação','Fotos','Situação'];
+const COLS=['Data','Hora','Linha','Curral','Lote','Dias de baia','Proprietário','Brinco','Caravana','Motivo','Medicação','Dose (ml)','Responsável','Observação','Fotos','Situação'];
 // Uma linha por medicação (facilita somar doses no Excel)
-const linhas=regs=>regs.flatMap(r=>(r.medicacoes||[]).map(m=>[fmtISO(r.data),fmtHora(horaDe(r)),r.linha,r.curral,r.lote||'',r.dias!=null?Number(r.dias):'',r.dono||'',r.brinco||'',r.caravana||'',r.motivo||'',m.medicacao,Number(m.dose_ml),r.responsavel,r.obs||'',(r.fotos||[]).length||'',
+const linhas=regs=>regs.flatMap(r=>(r.medicacoes||[]).map(m=>[fmtISO(r.data),fmtHora(horaDe(r)),r.linha,pad2(r.curral),r.lote||'',r.dias!=null?Number(r.dias):'',r.dono||'',r.brinco||'',r.caravana||'',r.motivo||'',m.medicacao,Number(m.dose_ml),r.responsavel,r.obs||'',(r.fotos||[]).length||'',
   (r.tipo==='rechaco'?'Rechaço de bateria · ':'')+(r.cancelado?`Cancelada: ${r.cancelado_motivo||''}`:(r.editado_em?'Aplicada (editada)':'Aplicada'))]));
 const nomeArq=(de,ate,ext)=>`ronda_sanitaria_${de}_a_${ate}.${ext}`;
 
