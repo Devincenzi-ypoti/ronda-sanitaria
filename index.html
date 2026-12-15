@@ -96,13 +96,18 @@ textarea.inp{min-height:76px;resize:vertical}
 .btn.rech{background:#b45309;color:#fff}
 .btn.mapa-b{background:#fff;color:#14532d;border:2.5px solid #14532d}
 .mapa-card{padding:12px 10px}
-.mapa{display:grid;grid-template-columns:20px repeat(10,minmax(0,1fr));gap:3px;margin-top:6px}
-.mapa .rl{display:grid;place-items:center;font-size:13px;font-weight:800;color:var(--muted)}
-.mapa .cl{position:relative;border:0;border-radius:6px;min-height:46px;padding:2px 0;font:800 11.5px/1.05 system-ui,sans-serif;letter-spacing:-.02em;cursor:pointer;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-.mapa .cl em{font-style:normal;font-weight:700;font-size:10px;opacity:.92}
+.mapa{margin-top:6px}
+.mp-conf{margin-top:14px}
+.mp-conf h4{margin:0;font-size:21px;font-weight:800;padding:10px 12px;border-radius:12px;background:#14532d;color:#fff;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.mp-conf h4 small{font-size:14px;font-weight:600;opacity:.9}
+.mp-lin{display:grid;grid-template-columns:34px repeat(5,minmax(0,1fr));gap:5px;padding:8px 0;border-bottom:2px solid var(--line)}
+.mp-lin:last-child{border-bottom:0}
+.mapa .rl{grid-row:span 2;display:grid;place-items:center;font-size:24px;font-weight:900;color:var(--ink)}
+.mapa .cl{position:relative;border:0;border-radius:10px;min-height:66px;padding:4px 0;font:900 17px/1.05 system-ui,sans-serif;letter-spacing:-.01em;cursor:pointer;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.mapa .cl em{font-style:normal;font-weight:800;font-size:13px;opacity:.95;white-space:nowrap;letter-spacing:-.03em}
 .mapa .r0{background:#c0392b}.mapa .r1{background:#e67e22}.mapa .r2{background:#f1c40f;color:#1d1d1d}.mapa .r3{background:#27ae60}
-.mapa .vz{background:#fff;color:#9aa8ae;border:1.5px solid #d5dee2;font-weight:600}
-.mapa .cl .ok{position:absolute;top:1px;right:2px;font-size:10px;line-height:1}
+.mapa .vz{background:#fff;color:#8a9aa1;border:2px solid #cfd9de;font-weight:700}
+.mapa .cl .ok{position:absolute;top:3px;right:5px;font-size:14px;line-height:1}
 .mp-leg{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:12px;font-size:14px}
 .mp-leg div{display:flex;align-items:center;gap:8px;line-height:1.2}
 .mp-leg i{flex:none;width:22px;height:22px;border-radius:6px}
@@ -934,16 +939,24 @@ function renderMapa(){
   $('mp-tit').textContent=`Mapa de Risco Sanitário — ${fmtISO(hoje)}`;
   const feitos=new Set((cacheHoje||[]).filter(r=>!r.cancelado).map(r=>r.linha+'-'+r.curral));
   const cont={r0:0,r1:0,r2:0,r3:0,vz:0};
+  const celula=(L,c)=>{
+    const lt=lotesPorCurral.get(L+'-'+c)||[];
+    const dias=lt.map(l=>l.data_entrada?diasDesde(l.data_entrada,hoje):l.dias).filter(x=>x!=null);
+    const d=dias.length?Math.min(...dias):null;   // lote mais novo manda (maior risco)
+    const f=d==null?null:faixaDe(d), cls=f?f.c:'vz';
+    return {cls, html:`<button type="button" class="cl ${cls}" data-l="${esc(L)}" data-c="${c}" aria-label="Curral ${esc(nomeCurral(L,c))}${f?`, ${d} dias, ${f.grau}`:', vazio'}">${esc(nomeCurral(L,c))}${f?`<em>${d} dias</em>`:''}${feitos.has(L+'-'+c)?'<span class="ok">✓</span>':''}</button>`};
+  };
+  const grupos=[{nome:'Confinamento 1',de:'A',ate:'F'},{nome:'Confinamento 2',de:'G',ate:'P'}];
   let h='';
-  for(const L of LINHAS){
-    h+=`<div class="rl">${esc(L)}</div>`;
-    for(let c=1;c<=CURRAIS_POR_LINHA;c++){
-      const lt=lotesPorCurral.get(L+'-'+c)||[];
-      const dias=lt.map(l=>l.data_entrada?diasDesde(l.data_entrada,hoje):l.dias).filter(x=>x!=null);
-      const d=dias.length?Math.min(...dias):null;   // lote mais novo manda (maior risco)
-      const f=d==null?null:faixaDe(d), cls=f?f.c:'vz'; cont[cls]++;
-      h+=`<button type="button" class="cl ${cls}" data-l="${esc(L)}" data-c="${c}" aria-label="Curral ${esc(nomeCurral(L,c))}${f?`, ${d} dias, ${f.grau}`:', vazio'}">${esc(nomeCurral(L,c))}${f?`<em>${d}d</em>`:''}${feitos.has(L+'-'+c)?'<span class="ok">✓</span>':''}</button>`;
+  for(const g of grupos){
+    const linhasG=LINHAS.filter(L=>L>=g.de && L<=g.ate);
+    let corpo='', ocup=0, alto=0;
+    for(const L of linhasG){
+      let cel='';
+      for(let c=1;c<=CURRAIS_POR_LINHA;c++){ const x=celula(L,c); cont[x.cls]++; if(x.cls!=='vz') ocup++; if(x.cls==='r0') alto++; cel+=x.html; }
+      corpo+=`<div class="mp-lin"><div class="rl">${esc(L)}</div>${cel}</div>`;
     }
+    h+=`<section class="mp-conf"><h4>${g.nome} <small>Linhas ${g.de}–${g.ate} · ${ocup} currais ocupados${alto?` · ${alto} em alto risco`:''}</small></h4>${corpo}</section>`;
   }
   $('mapa').innerHTML=h;
   $('mp-leg').innerHTML=FAIXAS.map(f=>`<div><i class="${f.c}"></i><span><b>${f.dias} dias</b> · ${cont[f.c]}<small>${f.grau} · ${f.tipo}</small></span></div>`).join('')
