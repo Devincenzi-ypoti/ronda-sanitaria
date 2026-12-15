@@ -94,6 +94,20 @@ textarea.inp{min-height:76px;resize:vertical}
 .btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:var(--pri);color:var(--pri-ink);border:0;border-radius:14px;min-height:66px;font-size:21px;font-weight:800;margin-top:22px;cursor:pointer}
 .btn:focus-visible,.link:focus-visible,.nav button:focus-visible,.tb tbody tr:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
 .btn.rech{background:#b45309;color:#fff}
+.btn.mapa-b{background:#fff;color:#14532d;border:2.5px solid #14532d}
+.mapa-card{padding:12px 10px}
+.mapa{display:grid;grid-template-columns:20px repeat(10,minmax(0,1fr));gap:3px;margin-top:6px}
+.mapa .rl{display:grid;place-items:center;font-size:13px;font-weight:800;color:var(--muted)}
+.mapa .cl{position:relative;border:0;border-radius:6px;min-height:46px;padding:2px 0;font:800 11.5px/1.05 system-ui,sans-serif;letter-spacing:-.02em;cursor:pointer;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.mapa .cl em{font-style:normal;font-weight:700;font-size:10px;opacity:.92}
+.mapa .r0{background:#c0392b}.mapa .r1{background:#e67e22}.mapa .r2{background:#f1c40f;color:#1d1d1d}.mapa .r3{background:#27ae60}
+.mapa .vz{background:#fff;color:#9aa8ae;border:1.5px solid #d5dee2;font-weight:600}
+.mapa .cl .ok{position:absolute;top:1px;right:2px;font-size:10px;line-height:1}
+.mp-leg{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:12px;font-size:14px}
+.mp-leg div{display:flex;align-items:center;gap:8px;line-height:1.2}
+.mp-leg i{flex:none;width:22px;height:22px;border-radius:6px}
+.mp-leg small{display:block;color:var(--muted);font-size:12.5px}
+.mp-leg .r0{background:#c0392b}.mp-leg .r1{background:#e67e22}.mp-leg .r2{background:#f1c40f}.mp-leg .r3{background:#27ae60}.mp-leg .vz{background:#fff;border:1.5px solid #d5dee2}
 .selo.rc{background:#fde7d3;color:#8a3b00}
 .faixa-rc{background:#fde7d3;color:#6e2f00;border:2px solid #e8a06a;border-radius:12px;padding:10px 12px;font-size:16px;font-weight:700;margin:4px 0 0}
 #t-form.modo-rc .card h3{color:#8a3b00}
@@ -158,6 +172,10 @@ textarea.inp{min-height:76px;resize:vertical}
       <button class="btn rech" id="b-rechaco" style="margin-top:0;margin-bottom:14px">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h11M11 7l5 5-5 5M20 5v14"/></svg>
         Rechaço de bateria
+      </button>
+      <button class="btn mapa-b" id="b-mapa" style="margin-top:0;margin-bottom:14px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Mapa de ronda sanitária
       </button>
       <div class="card">
         <h3>Aplicações de hoje</h3>
@@ -297,6 +315,17 @@ textarea.inp{min-height:76px;resize:vertical}
       </div>
       <p class="resumo" id="h-resumo"></p>
       <div id="h-lista"></div>
+    </section>
+
+    <!-- MAPA DE RONDA -->
+    <section id="t-mapa" class="hidden">
+      <button class="voltar" id="b-voltar-mapa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Aplicações</button>
+      <div class="card mapa-card">
+        <h3 id="mp-tit">Mapa de Risco Sanitário</h3>
+        <p class="hint" id="mp-sub">Toque num curral para ver o lote e lançar.</p>
+        <div id="mapa" class="mapa" role="grid" aria-label="Mapa de risco dos currais"></div>
+        <div class="mp-leg" id="mp-leg"></div>
+      </div>
     </section>
 
     <!-- RECHAÇOS (só administrador) -->
@@ -593,6 +622,7 @@ async function carregarLotes({sincronizar=true, forcar=false}={}){
   atualizarLotesUI();
 }
 function atualizarLotesUI(){
+  renderMapa();
   if($('lt-status')) $('lt-status').innerHTML = (lotesInfo.total ? `<b>${lotesInfo.total}</b> lotes ativos · atualizado ${lotesInfo.quando?esc(fmtISO(hojeISO(new Date(lotesInfo.quando))))+' às '+fmtHora(lotesInfo.quando):''}` : 'Ainda não chegou nenhum lote do BovinoOS.')
     + (lotesInfo.ok===false && lotesInfo.msg ? `<br><span style="color:var(--acc);font-weight:700">⚠ ${esc(lotesInfo.msg)}</span>` : '');
   if(!$('t-form').classList.contains('hidden')){ preencherCurrais(); }
@@ -891,6 +921,55 @@ async function entrar(){
   carregarSugestoes(); aba('t-apl'); atualizarStatus(); checarConexao(); carregarLotes(); carregarAnimais();
 }
 
+/* ---------- mapa de risco sanitário ---------- */
+const FAIXAS=[
+  {c:'r0',dias:'0–7',grau:'Alto risco',tipo:'Ronda a pé',max:7},
+  {c:'r1',dias:'8–30',grau:'Risco',tipo:'Ronda a pé',max:30},
+  {c:'r2',dias:'31–60',grau:'Médio risco',tipo:'Crescimento',max:60},
+  {c:'r3',dias:'>60',grau:'Baixo risco',tipo:'Terminação',max:Infinity}];
+const faixaDe=d=>FAIXAS.find(f=>d<=f.max);
+function renderMapa(){
+  if(!$('mapa')) return;
+  const hoje=hojeISO();
+  $('mp-tit').textContent=`Mapa de Risco Sanitário — ${fmtISO(hoje)}`;
+  const feitos=new Set((cacheHoje||[]).filter(r=>!r.cancelado).map(r=>r.linha+'-'+r.curral));
+  const cont={r0:0,r1:0,r2:0,r3:0,vz:0};
+  let h='';
+  for(const L of LINHAS){
+    h+=`<div class="rl">${esc(L)}</div>`;
+    for(let c=1;c<=CURRAIS_POR_LINHA;c++){
+      const lt=lotesPorCurral.get(L+'-'+c)||[];
+      const dias=lt.map(l=>l.data_entrada?diasDesde(l.data_entrada,hoje):l.dias).filter(x=>x!=null);
+      const d=dias.length?Math.min(...dias):null;   // lote mais novo manda (maior risco)
+      const f=d==null?null:faixaDe(d), cls=f?f.c:'vz'; cont[cls]++;
+      h+=`<button type="button" class="cl ${cls}" data-l="${esc(L)}" data-c="${c}" aria-label="Curral ${esc(nomeCurral(L,c))}${f?`, ${d} dias, ${f.grau}`:', vazio'}">${esc(nomeCurral(L,c))}${f?`<em>${d}d</em>`:''}${feitos.has(L+'-'+c)?'<span class="ok">✓</span>':''}</button>`;
+    }
+  }
+  $('mapa').innerHTML=h;
+  $('mp-leg').innerHTML=FAIXAS.map(f=>`<div><i class="${f.c}"></i><span><b>${f.dias} dias</b> · ${cont[f.c]}<small>${f.grau} · ${f.tipo}</small></span></div>`).join('')
+    +`<div><i class="vz"></i><span><b>Vazio</b> · ${cont.vz}<small>✓ = já medicado hoje</small></span></div>`;
+  $('mp-sub').textContent = LOTES.length ? 'Toque num curral para ver o lote e lançar.' : 'Os lotes do BovinoOS ainda não chegaram neste celular.';
+}
+async function abrirCurralDoMapa(L,c){
+  const rc=resumoCurral(L,String(c)), nome=nomeCurral(L,c);
+  const lt=lotesPorCurral.get(L+'-'+c)||[];
+  const d=rc&&rc.dmin!=null?rc.dmin:null, f=d==null?null:faixaDe(d);
+  const det = rc ? `<dl>
+      <dt>Proprietário</dt><dd><b>${esc(rc.donos.join(', ')||'—')}</b></dd>
+      <dt>Lote</dt><dd><b>${esc(rc.lotes.join(', ')||'—')}</b></dd>
+      <dt>Entrada</dt><dd>${esc((rc.entradas||[]).map(fmtISO).join(', ')||'—')}</dd>
+      <dt>Dias de baia</dt><dd><b>${d==null?'—':(rc.dmin===rc.dmax?d:rc.dmin+'–'+rc.dmax)}</b>${f?` · <span class="selo" style="background:${({r0:'#c0392b',r1:'#e67e22',r2:'#f1c40f',r3:'#27ae60'})[f.c]};color:${f.c==='r2'?'#1d1d1d':'#fff'}">${esc(f.grau)}</span>`:''}</dd>
+    </dl>` : '<p>Curral sem lote ativo no BovinoOS.</p>';
+  const e=await modal({titulo:`Curral ${nome}`,detalhes:det,sim:'Fechar',soFechar:true,
+    acoes:[{v:'apl',t:'Nova aplicação neste curral'},{v:'rc',t:'Rechaço de bateria neste curral'}]});
+  if(e!=='apl' && e!=='rc') return;
+  abrirForm(null, e==='rc'?'rechaco':'aplicacao');
+  $('linha').value=L; preencherCurrais(); $('curral').value=String(c); $('curral').dispatchEvent(new Event('change'));
+}
+$('b-mapa').addEventListener('click',()=>{ aba('t-mapa'); window.scrollTo(0,0); });
+$('b-voltar-mapa').addEventListener('click',()=>aba('t-apl'));
+$('mapa').addEventListener('click',e=>{ const b=e.target.closest('.cl[data-l]'); if(b) abrirCurralDoMapa(b.dataset.l, Number(b.dataset.c)); });
+
 /* ---------- foto de perfil ---------- */
 const chaveAvatar=()=>'ronda_avatar_'+(user&&user.id);
 function pintarAvatar(src){
@@ -950,8 +1029,9 @@ $('u-av').addEventListener('click',async()=>{
 /* ---------- navegação ---------- */
 function aba(id){
   if((id==='t-exp'||id==='t-usu'||id==='t-rc'||id==='t-animal') && !ehAdmin()) id='t-apl';
-  ['t-apl','t-form','t-hist','t-exp','t-usu','t-rc','t-animal'].forEach(s=>$(s).classList.toggle('hidden',s!==id));
-  const nav = id==='t-form' ? 't-apl' : id==='t-animal' ? 't-rc' : id;
+  ['t-apl','t-form','t-hist','t-exp','t-usu','t-rc','t-animal','t-mapa'].forEach(s=>$(s).classList.toggle('hidden',s!==id));
+  const nav = (id==='t-form'||id==='t-mapa') ? 't-apl' : id==='t-animal' ? 't-rc' : id;
+  if(id==='t-mapa') renderMapa();
   document.querySelectorAll('.nav button').forEach(b=> b.dataset.t===nav ? b.setAttribute('aria-current','page') : b.removeAttribute('aria-current'));
   window.scrollTo(0,0);
   if(id==='t-apl') carregarHoje();
@@ -1104,6 +1184,7 @@ async function carregarHoje(){
     cacheHoje=juntarPendentes(lista, r=>r.data===hojeISO());
     $('a-tabela').innerHTML = (aviso?`<p class="aviso">${esc(aviso)}</p>`:'') + (tabela(cacheHoje) || '<div class="vazio">Nenhuma aplicação hoje.<br>Toque em <b>Nova aplicação</b> para começar.</div>');
     $('a-resumo').textContent=contagem(cacheHoje);
+    renderMapa();
   };
   // mostra NA HORA o que já está no celular; depois troca pelo do servidor quando chegar
   const c=LS.get('ronda_hoje_'+user.id,null), guardado=(c && c.dia===hojeISO()) ? c.lista : null;
