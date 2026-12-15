@@ -362,6 +362,12 @@ textarea.inp{min-height:76px;resize:vertical}
         <button class="btn" type="submit" id="b-usu">Cadastrar usuário</button>
       </form>
       <div class="card">
+        <h3>Lotes do BovinoOS</h3>
+        <p class="hint" id="lt-status">—</p>
+        <p class="hint">Os lotes ativos (lote, cabeças, entrada, dias e proprietário) vêm sozinhos do BovinoOS a cada 30 minutos, quando algum celular está conectado.</p>
+        <button class="btn sec" type="button" id="b-lt-sinc">Atualizar lotes agora</button>
+      </div>
+      <div class="card">
         <h3>Cadastro de animais</h3>
         <p class="hint" id="an-status">—</p>
         <p class="hint">Importe uma planilha (Excel ou CSV) com as colunas: <b>brinco, caravana, lote, linha, curral, data_entrada, dono, fornecedor</b>. Depois, a ligação com o BOVINOS OS vai atualizar isso sozinha.</p>
@@ -545,7 +551,53 @@ function indexarAnimais(){
     if(!a.linha||!a.curral) continue; const k=a.linha+'-'+a.curral; const l=porCurral.get(k)||[]; l.push(a); porCurral.set(k,l);
   }
 }
+/* ---------- lotes ativos (BovinoOS) ---------- */
+let LOTES=[], lotesPorCurral=new Map(), lotesInfo={quando:null,total:0,ok:null,msg:''};
+function indexarLotes(){ lotesPorCurral=new Map(); for(const l of LOTES){ if(!l.linha||!l.curral) continue; const k=l.linha+'-'+l.curral; const a=lotesPorCurral.get(k)||[]; a.push(l); lotesPorCurral.set(k,a); } }
+function gerarLotesDemo(){
+  const donos=['Agropecuária Ypoti','Fazenda Santa Clara','Animais Próprios','J. Benítez'], out=[]; let n=300;
+  for(const L of LINHAS) for(let c=1;c<=CURRAIS_POR_LINHA;c++){ if((L.charCodeAt(0)+c)%7===0) continue;
+    const ent=new Date(); ent.setDate(ent.getDate()-((L.charCodeAt(0)*3+c*11)%90)-5);
+    out.push({id:'d'+L+c,lote:`${n++}/26`,linha:L,curral:String(c),piquete:`${L} ${String(c).padStart(2,'0')}`,cabecas:90+((L.charCodeAt(0)+c*7)%40),data_entrada:hojeISO(ent),proprietario:donos[(c+L.charCodeAt(0))%donos.length]}); }
+  return out;
+}
+async function sincronizarLotes(forcar=false){
+  if(DEMO||!navigator.onLine) return null;
+  try{
+    const {data,error}=await comTempo(sb.functions.invoke('sincronizar-lotes',{body:{forcar}}),45000);
+    if(error){ let m=error.message; try{ const j=await error.context.json(); m=j.mensagem||j.erro||m; }catch(_){} return {ok:false,mensagem:m}; }
+    return data;
+  }catch(e){ return {ok:false,mensagem:ehErroRede(e)?'Sem conexão':String(e.message||e)}; }
+}
+async function carregarLotes({sincronizar=true, forcar=false}={}){
+  const chave='lotes_'+(DEMO?'demo':'real');
+  const salvo=await kvLocal.get(chave);
+  if(salvo && salvo.lista && !LOTES.length){ LOTES=salvo.lista; lotesInfo={...lotesInfo,quando:salvo.quando,total:salvo.lista.length}; indexarLotes(); atualizarLotesUI(); }
+  if(DEMO){ if(!LOTES.length){ LOTES=gerarLotesDemo(); lotesInfo={quando:new Date().toISOString(),total:LOTES.length,ok:true,msg:'Demonstração'}; indexarLotes(); await kvLocal.set(chave,{quando:lotesInfo.quando,lista:LOTES}); } return atualizarLotesUI(); }
+  if(!navigator.onLine) return atualizarLotesUI();
+  if(sincronizar){ const r=await sincronizarLotes(forcar); if(r){ const u=r.ultima||r; lotesInfo.ok=u.ok; lotesInfo.msg=u.mensagem||''; } }
+  try{
+    const {data,error}=await comTempo(sb.from('lotes_ativos').select('id,lote,linha,curral,piquete,cabecas,data_entrada,dias,proprietario,sincronizado_em').order('linha').order('curral').limit(5000),20000);
+    if(error) throw error;
+    LOTES=data; const q=data.reduce((m,l)=>l.sincronizado_em>m?l.sincronizado_em:m,'');
+    lotesInfo={...lotesInfo,quando:q||new Date().toISOString(),total:data.length}; indexarLotes();
+    await kvLocal.set(chave,{quando:lotesInfo.quando,lista:data});
+  }catch(e){ /* sem conexão: fica com a lista guardada no celular */ }
+  atualizarLotesUI();
+}
+function atualizarLotesUI(){
+  if($('lt-status')) $('lt-status').innerHTML = (lotesInfo.total ? `<b>${lotesInfo.total}</b> lotes ativos · atualizado ${lotesInfo.quando?esc(fmtISO(hojeISO(new Date(lotesInfo.quando))))+' às '+fmtHora(lotesInfo.quando):''}` : 'Ainda não chegou nenhum lote do BovinoOS.')
+    + (lotesInfo.ok===false && lotesInfo.msg ? `<br><span style="color:var(--acc);font-weight:700">⚠ ${esc(lotesInfo.msg)}</span>` : '');
+  if(!$('t-form').classList.contains('hidden')){ preencherCurrais(); }
+}
 function resumoCurral(L,c){
+  const lt=lotesPorCurral.get(L+'-'+c)||[];
+  if(lt.length){ // dados do BovinoOS têm prioridade
+    const ref=($('f-data')&&$('f-data').value)||hojeISO();
+    const dias=lt.map(l=>l.data_entrada?diasDesde(l.data_entrada,ref):l.dias).filter(x=>x!==null&&x!==undefined);
+    return {fonte:'bovinoos',n:lt.reduce((s,l)=>s+(l.cabecas||0),0),lotes:lt.map(l=>l.lote),donos:[...new Set(lt.map(l=>l.proprietario).filter(Boolean))],
+      entradas:[...new Set(lt.map(l=>l.data_entrada).filter(Boolean))],dmin:dias.length?Math.min(...dias):null,dmax:dias.length?Math.max(...dias):null};
+  }
   const l=porCurral.get(L+'-'+c)||[]; if(!l.length) return null;
   const lotes=[...new Set(l.map(a=>a.lote).filter(Boolean))], donos=[...new Set(l.map(a=>a.dono||a.fornecedor).filter(Boolean))];
   const dias=l.map(a=>diasDesde(a.data_entrada)).filter(x=>x!==null);
@@ -829,7 +881,7 @@ async function entrar(){
   mostrarAvatar();
   $('u-unidade').textContent=(CFG.NOME_UNIDADE||'Ronda Sanitária')+(ehAdmin()?' · Admin':'');
   document.querySelectorAll('.so-admin').forEach(el=>el.classList.toggle('hidden',!ehAdmin()));
-  carregarSugestoes(); aba('t-apl'); atualizarStatus(); checarConexao(); carregarAnimais();
+  carregarSugestoes(); aba('t-apl'); atualizarStatus(); checarConexao(); carregarLotes(); carregarAnimais();
 }
 
 /* ---------- foto de perfil ---------- */
@@ -1146,9 +1198,11 @@ function feitosHoje(){
 $('linha').innerHTML='<option value="">Linha…</option>'+LINHAS.map(L=>`<option value="${esc(L)}">Linha ${esc(L)}</option>`).join('');
 function preencherCurrais(){
   const L=$('linha').value, atual=$('curral').value, f=feitosHoje();
-  $('curral').innerHTML='<option value="">Curral…</option>'+(L?Array.from({length:CURRAIS_POR_LINHA},(_,i)=>{
+  const maxC=Math.max(CURRAIS_POR_LINHA,...LOTES.filter(l=>l.linha===L).map(l=>Number(l.curral)||0));
+  const temDados=LOTES.length||ANIMAIS.length;
+  $('curral').innerHTML='<option value="">Curral…</option>'+(L?Array.from({length:maxC},(_,i)=>{
     const c=String(i+1), r=f.get(L+'-'+c), ed=r&&editando&&r.id===editando.id;
-    const rc=resumoCurral(L,c), ocup = ANIMAIS.length ? (rc?` · ${rc.n} animais`:' · vazio') : '';
+    const rc=resumoCurral(L,c), ocup = temDados ? (rc?` · ${rc.n} cab.`:' · vazio') : '';
     return `<option value="${c}">${esc(L)}${c}${ocup}${r&&!ed?'  ✓ hoje':''}</option>`; }).join(''):'');
   $('curral').disabled=!L;
   if(atual && L) $('curral').value=atual;
@@ -1158,14 +1212,15 @@ function avisoCurral(){
   const L=$('linha').value, c=$('curral').value;
   const r0=(L&&c)?feitosHoje().get(L+'-'+c):null, r=(r0&&editando&&r0.id===editando.id)?null:r0;
   const rc=(L&&c)?resumoCurral(L,c):null;
-  $('cur-info').innerHTML = (L&&c&&ANIMAIS.length) ? (rc
-    ? `<div class="cinfo"><span>Lote <b>${esc(rc.lotes.join(', ')||'—')}</b></span><span><b>${rc.n}</b> animais</span><span><b>${rc.dmin===null?'—':rc.dmin===rc.dmax?rc.dmin:rc.dmin+'–'+rc.dmax}</b> dias</span><span>Dono <b>${esc(rc.donos.join(', ')||'—')}</b></span></div>`
+  $('cur-info').innerHTML = (L&&c&&(ANIMAIS.length||LOTES.length)) ? (rc
+    ? `<div class="cinfo"><span>Lote <b>${esc(rc.lotes.join(', ')||'—')}</b></span><span><b>${rc.n}</b> cabeças</span><span><b>${rc.dmin===null?'—':rc.dmin===rc.dmax?rc.dmin:rc.dmin+'–'+rc.dmax}</b> dias</span>${rc.entradas&&rc.entradas.length?`<span>Entrada <b>${esc(rc.entradas.map(fmtISO).join(', '))}</b></span>`:''}<span>Proprietário <b>${esc(rc.donos.join(', ')||'—')}</b></span></div>`
     : `<div class="cinfo vazio">Curral ${esc(L)}${esc(c)} vazio no cadastro.</div>`) : '';
   $('cur-aviso').innerHTML = r ? `<div class="ja">O curral ${esc(L)}${esc(c)} já recebeu aplicação hoje às ${fmtHora(horaDe(r))}: ${esc((r.medicacoes||[]).map(m=>m.medicacao).join(', '))}.</div>` : '';
 }
 function escolherCurral(L,c){ $('linha').value=L; preencherCurrais(); $('curral').value=c; avisoCurral(); }
 $('linha').addEventListener('change',()=>{ $('curral').value=''; preencherCurrais(); if($('linha').value) $('curral').focus(); });
 $('curral').addEventListener('change',avisoCurral);
+$('f-data').addEventListener('change',avisoCurral);
 $('e-linha').insertAdjacentHTML('beforeend',LINHAS.map(L=>`<option value="${esc(L)}">Linha ${esc(L)}</option>`).join(''));
 
 let animalSel=null; // animal do cadastro ligado a esta aplicação
@@ -1664,10 +1719,11 @@ async function checarConexao(){
   }catch(e){ setCon('off'); }
 }
 window.addEventListener('offline',()=>setCon('off'));
-window.addEventListener('online',()=>{ setCon('wait'); checarConexao(); });
+window.addEventListener('online',()=>{ setCon('wait'); checarConexao(); if(user) carregarLotes(); });
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checarConexao(); });
 setInterval(()=>{ if(user) checarConexao(); },30000);
-setInterval(()=>{ if(user && navigator.onLine) carregarAnimais(); },20*60000);
+setInterval(()=>{ if(user && navigator.onLine){ carregarAnimais(); carregarLotes(); } },20*60000);
+$('b-lt-sinc').addEventListener('click',async()=>{ const b=$('b-lt-sinc'); b.disabled=true; b.textContent='Buscando no BovinoOS…'; await carregarLotes({forcar:true}); b.disabled=false; b.textContent='Atualizar lotes agora'; toast(lotesInfo.ok===false?'Não foi possível atualizar':'✔ Lotes atualizados'); });
 
 /* ---------- início ---------- */
 const subtituloLogin=()=>(CFG.NOME_UNIDADE && CFG.NOME_UNIDADE!=='Ronda Sanitária' ? CFG.NOME_UNIDADE+' · e' : 'E')+'ntre com seu usuário e senha';
