@@ -140,6 +140,17 @@ textarea.inp{min-height:76px;resize:vertical}
 .mp-lin{display:grid;grid-template-columns:34px repeat(5,minmax(0,1fr));gap:5px;padding:8px 0;border-bottom:2px solid var(--line)}
 .mp-lin:last-child{border-bottom:0}
 .mapa .rl{grid-row:span 2;display:grid;place-items:center;font-size:24px;font-weight:900;color:var(--ink)}
+.gf-kp{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px}
+.gf-kp div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px}
+.gf-kp small{display:block;font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.02em}
+.gf-kp b{display:block;font-size:26px;line-height:1.2}
+.gf-dn{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.gf-lg div{font-size:14px;display:flex;align-items:center;gap:7px;margin:4px 0}.gf-lg i{width:12px;height:12px;border-radius:3px;flex:none}
+.gf-vz{padding:24px 8px;text-align:center;color:var(--muted)}
+.cm-res{margin-top:12px}.cm-res h4{margin:14px 0 6px;font-size:16px}
+.cm-res .ln{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:16px}
+.cm-big{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.cm-big div{background:var(--pri-soft);border-radius:12px;padding:8px 10px}
+.cm-big small{display:block;font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase}.cm-big b{font-size:24px}
 .mapa .cl.fora{background:transparent!important;cursor:default;box-shadow:none;border:1px dashed #d5e2da}
 .mapa .cl{position:relative;border:0;border-radius:10px;min-height:66px;padding:4px 0;font:900 17px/1.05 system-ui,sans-serif;letter-spacing:-.01em;cursor:pointer;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 .mapa .cl em{font-style:normal;font-weight:800;font-size:13px;opacity:.95;white-space:nowrap;letter-spacing:-.03em}
@@ -163,8 +174,8 @@ textarea.inp{min-height:76px;resize:vertical}
 .btn svg{width:30px;height:30px}
 .nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:2px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:10}
 .nav .in{display:flex;width:100%;max-width:680px}
-.nav button{flex:1;background:none;border:0;padding:10px 2px 12px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:15px;font-weight:800;color:#33464f;cursor:pointer;min-height:80px}
-.nav button svg{width:34px;height:34px}
+.nav button{flex:1;min-width:0;background:none;border:0;padding:10px 1px 12px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;letter-spacing:-.02em;white-space:nowrap;font-weight:800;color:#33464f;cursor:pointer;min-height:80px}
+.nav button svg{width:30px;height:30px}
 .nav button[aria-current=page]{color:var(--pri);background:var(--pri-soft);box-shadow:inset 0 4px 0 var(--pri)}
 /* tabela de aplicações */
 .tb{width:100%;border-collapse:collapse;font-size:17px}
@@ -474,6 +485,16 @@ textarea.inp{min-height:76px;resize:vertical}
     </section>
 
     <!-- GUIA DE TRATAMENTOS -->
+    <!-- GRÁFICOS (só administrador) -->
+    <section id="t-graf" class="hidden">
+      <div class="card filtros"><h3>Gráficos de mortes</h3>
+        <label class="lab" for="gf-ano" style="margin-top:6px">Ano</label><select class="inp" id="gf-ano"></select>
+      </div>
+      <div class="gf-kp" id="gf-kp"></div>
+      <div class="card"><h3>Mortes por mês</h3><p class="hint" style="margin-top:0">total de mortes registradas no app</p><div id="gf-barras"></div></div>
+      <div class="card"><h3>Causas de morte no ano</h3><p class="hint" style="margin-top:0">participação de cada causa</p><div id="gf-rosca"></div></div>
+    </section>
+
     <section id="t-guia" class="hidden">
       <button class="voltar" id="b-voltar-guia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Aplicações</button>
       <div class="card"><h3>Guia de tratamentos</h3><p class="hint">Medicação e dose indicadas para cada doença. Toque numa doença para lançar a aplicação já com esse tratamento.</p>
@@ -597,6 +618,7 @@ textarea.inp{min-height:76px;resize:vertical}
       <button data-t="t-hist" class="so-gestor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Histórico</button>
       <button data-t="t-rc" class="so-admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h11M11 7l5 5-5 5M20 5v14"/></svg>Rechaços</button>
       <button data-t="t-exp" class="so-admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Exportar</button>
+      <button data-t="t-graf" class="so-admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Gráficos</button>
       <button data-t="t-usu" class="so-admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5.5 6.5-5.5s5.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4 1.5 4.6 4"/></svg>Usuários</button>
     </div>
   </nav>
@@ -964,7 +986,16 @@ const demoDados = (()=>{
   return out;
 })();
 
-const demoMortes=[];
+const demoMortes=(()=>{ // demonstração: mortes fictícias do ano para os gráficos
+  if(!DEMO) return [];
+  const out=[], ano=new Date().getFullYear(), mesAt=new Date().getMonth(), por=[12,9,15,20,62,41,39,68,34,29,22,47];
+  const causas=[['Timpanismo',25],['Desconhecido',17],['Inconclusivo',17],['Pneumonia',9],['Acidose',7],['Autólise',6],['Fratura',4],['Tristeza parasitária',3],['Polioencefalomalácia',6],['Intoxicação',6]];
+  const sorteio=[]; causas.forEach(([c,p])=>{ for(let i=0;i<p;i++) sorteio.push(c); });
+  let n=0; for(let m=0;m<=mesAt;m++) for(let i=0;i<por[m];i++){ n++; const dia=1+(i*7)%27;
+    out.push({id:'dm'+n,data:`${ano}-${String(m+1).padStart(2,'0')}-${String(dia).padStart(2,'0')}`,linha:'ABCDEF'[n%6],curral:String(1+n%10),causa:sorteio[(n*37)%sorteio.length],destino:'Vala',necropsia:n%4===0,
+      fornecedor:['Agropecuária Ypoti','Fazenda Santa Clara','Animais Próprios','J. Benítez'][n%4],numero_animal:n%3?String(2000+n):null,responsavel:'Juliana Prado',fotos:[],cancelado:false,lancado_em:new Date().toISOString()}); }
+  return out;
+})();
 /* ---------- camada de dados ---------- */
 const db = {
   async listar({de, ate, linha='', cancelados=true, tipo=''}){
@@ -1096,8 +1127,9 @@ function aplicarPerfilUI(){
   document.querySelectorAll('.so-equipe').forEach(el=>el.classList.toggle('hidden',prop));      // lançar: administrador e peão
   document.querySelectorAll('.so-gestor').forEach(el=>el.classList.toggle('hidden',peao));      // ver histórico: administrador e proprietário
   document.querySelectorAll('.so-prop').forEach(el=>el.classList.toggle('hidden',!prop));
-  $('nav').classList.toggle('hidden',peao);                                                      // peão: só a tela de aplicações
-  document.body.classList.toggle('sem-nav',peao);
+  $('nav').classList.toggle('hidden',peao||prop);                                                 // peão: só aplicações · proprietário: só o mapa
+  document.body.classList.toggle('sem-nav',peao||prop);
+  $('b-voltar-mapa').classList.toggle('hidden',prop);
 }
 const tipoDe = x => x.admin?'admin':(x.proprietario?'proprietario':'peao');
 const NOME_TIPO={peao:'Peão',proprietario:'Proprietário',admin:'Admin'};
@@ -1557,13 +1589,30 @@ function renderMapa(){
     +(ehProprietario()?'':`<div><i class="vz"></i><span><b>Vazio</b> · ${cont.vz}<small>✓ = já medicado hoje</small></span></div>`);
   $('mp-sub').textContent = LOTES.length ? (ehProprietario()?'Suas baias. Toque num curral para ver o lote.':'Toque num curral para ver o lote e lançar.') : 'Os lotes do BovinoOS ainda não chegaram neste celular.';
 }
-async function ultimasDoCurral(L,c){
+// aplicações do curral desde a entrada do lote atual (administrador e proprietário)
+async function medicadosDoCurral(L,c,desde){
   try{
-    if(DEMO) return demoDados.filter(r=>veDono(r.dono)&&r.linha===L&&String(r.curral)===c&&!r.cancelado).sort((a,b)=>(b.data+horaDe(b)).localeCompare(a.data+horaDe(a))).slice(0,5);
+    if(DEMO) return demoDados.filter(r=>veDono(r.dono)&&r.linha===L&&String(r.curral)===c&&!r.cancelado&&(!desde||r.data>=desde));
     if(!navigator.onLine) return null;
-    const {data,error}=await comTempo(sb.from('aplicacoes').select('data,motivo,tipo,medicacoes,lancado_em').eq('linha',L).eq('curral',c).eq('cancelado',false).order('data',{ascending:false}).order('lancado_em',{ascending:false}).limit(5),12000);
-    if(error) throw error; return data;
+    let q=sb.from('aplicacoes').select('data,motivo,tipo,medicacoes,brinco,caravana,lancado_em').eq('linha',L).eq('curral',c).eq('cancelado',false).order('data',{ascending:false}).order('lancado_em',{ascending:false}).limit(3000);
+    if(desde) q=q.gte('data',desde);
+    const {data,error}=await comTempo(q,15000); if(error) throw error; return data;
   }catch(e){ return null; }
+}
+function htmlMedicados(l,desde){
+  if(l===null) return '<p class="hint">Sem conexão para buscar as medicações.</p>';
+  const per=desde?`desde a entrada do lote (${esc(fmtISO(desde))})`:'nos últimos 90 dias';
+  if(!l.length) return `<p class="hint">Nenhum animal medicado ${per}.</p>`;
+  const apl=l.filter(r=>r.tipo!=='rechaco'), rc=l.length-apl.length;
+  const porMot={}; apl.forEach(r=>{ const k=r.motivo||'Sem motivo'; porMot[k]=(porMot[k]||0)+1; });
+  const porMed={}; l.forEach(r=>(r.medicacoes||[]).forEach(m=>{ const u=m.unidade||'ml'; const k=m.medicacao+'|'+u; const t=porMed[k]||(porMed[k]={nome:m.medicacao,u,n:0,tot:0}); t.n++; t.tot+=Number(m.dose_ml)||0; }));
+  const ord=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]);
+  const ult=l[0];
+  return `<div class="cm-res"><p class="hint" style="margin:0">Medicações ${per}</p>
+    <div class="cm-big"><div><small>Animais medicados</small><b>${apl.length}</b></div><div><small>Rechaços</small><b>${rc}</b></div></div>
+    <h4>Para que foram medicados</h4>${ord(porMot).map(([k,n])=>`<div class="ln"><span>${esc(k)}</span><b>${n} ${n>1?'animais':'animal'}</b></div>`).join('')}
+    <h4>Medicações usadas</h4>${Object.values(porMed).sort((a,b)=>b.n-a.n).map(t=>`<div class="ln"><span>${esc(t.nome)}</span><b>${t.n}× · ${esc(fmtDose({dose_ml:Math.round(t.tot*100)/100,unidade:t.u}))}</b></div>`).join('')}
+    <h4>Última medicação</h4><div class="ln" style="display:block"><b>${esc(fmtISO(ult.data))}</b>${ult.motivo?' · '+esc(ult.motivo):''}<br>${(ult.medicacoes||[]).map(m=>`${esc(m.medicacao)} <b>${esc(fmtDose(m))}</b>`).join(' · ')}</div></div>`;
 }
 async function abrirCurralDoMapa(L,c){
   const rc=resumoCurral(L,String(c)), nome=nomeCurral(L,c);
@@ -1572,18 +1621,57 @@ async function abrirCurralDoMapa(L,c){
   const det = rc ? `<dl>
       <dt>Proprietário</dt><dd><b>${esc(rc.donos.join(', ')||'—')}</b></dd>
       <dt>Lote</dt><dd><b>${esc(rc.lotes.join(', ')||'—')}</b></dd>
+      <dt>Animais no curral</dt><dd><b>${rc.n?rc.n+' cab.':'—'}</b></dd>
       <dt>Entrada</dt><dd>${esc((rc.entradas||[]).map(fmtISO).join(', ')||'—')}</dd>
       <dt>Dias de baia</dt><dd><b>${d==null?'—':(rc.dmin===rc.dmax?d:rc.dmin+'–'+rc.dmax)}</b>${f?` · <span class="selo" style="background:${({r0:'#c0392b',r1:'#e67e22',r2:'#f1c40f',r3:'#27ae60'})[f.c]};color:${f.c==='r2'?'#1d1d1d':'#fff'}">${esc(f.grau)}</span>`:''}</dd>
     </dl>` : '<p>Curral sem lote ativo no BovinoOS.</p>';
-  const pm=modal({titulo:`Curral ${nome}`,detalhes:det+'<h4 style="margin:14px 0 6px">Últimas medicações</h4><div id="mp-ult" class="hint">Carregando…</div>',sim:'Fechar',soFechar:true,
+  const verMed=ehAdmin()||ehProprietario();
+  const desde=(rc&&rc.entradas&&rc.entradas.length)?rc.entradas.slice().sort()[0]:hojeISO(new Date(Date.now()-90*864e5));
+  const desdeLote=!!(rc&&rc.entradas&&rc.entradas.length);
+  const pm=modal({titulo:`Curral ${nome}`,detalhes:det+(verMed?'<div id="mp-med"><p class="hint">Carregando medicações…</p></div>':''),sim:'Fechar',soFechar:true,
     acoes:ehProprietario()?[]:[{v:'apl',t:'Nova aplicação neste curral'},{v:'rc',t:'Rechaço de bateria neste curral'}]});
-  ultimasDoCurral(L,String(c)).then(l=>{ const el=$('mp-ult'); if(!el) return;
-    el.innerHTML = l===null ? 'Sem conexão para buscar o histórico.' : !l.length ? 'Nenhuma medicação registrada neste curral.'
-      : l.map(r=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><b>${esc(fmtISO(r.data))}</b>${r.motivo?' · '+esc(r.motivo):''}${r.tipo==='rechaco'?' · Rechaço':''}<br>${(r.medicacoes||[]).map(m=>`${esc(m.medicacao)} <b>${esc(fmtDose(m))}</b>`).join(' · ')}</div>`).join(''); });
+  if(verMed) medicadosDoCurral(L,String(c),desde).then(l=>{ const el=$('mp-med'); if(el) el.innerHTML=htmlMedicados(l,desdeLote?desde:null); });
   const e=await pm;
   if(e!=='apl' && e!=='rc') return;
   abrirForm(null, e==='rc'?'rechaco':'aplicacao');
   $('linha').value=L; preencherCurrais(); $('curral').value=String(c); $('curral').dispatchEvent(new Event('change'));
+}
+/* ---------- gráficos de mortes (administrador) ---------- */
+const GF_CORES=['#10b981','#64748b','#a78bfa','#38bdf8','#f59e0b','#f472b6','#f43f5e','#2dd4bf'];
+const MESES_C=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+(()=>{ const a=new Date().getFullYear(); $('gf-ano').innerHTML=[a,a-1,a-2,a-3].map(x=>`<option>${x}</option>`).join(''); })();
+$('gf-ano').addEventListener('change',()=>carregarGraficos());
+async function carregarGraficos(){
+  const ano=$('gf-ano').value; ['gf-barras','gf-rosca'].forEach(id=>$(id).innerHTML='<div class="carreg">Carregando…</div>'); $('gf-kp').innerHTML='';
+  let l;
+  try{ l=await comTempo(db.listarMortes({de:`${ano}-01-01`,ate:`${ano}-12-31`}),20000); }
+  catch(err){ const m=ehErroRede(err)?'Sem conexão. Os gráficos aparecem quando o celular conectar.':msgErro(err); ['gf-barras','gf-rosca'].forEach(id=>$(id).innerHTML=`<div class="gf-vz">${esc(m)}</div>`); return; }
+  l=l.filter(r=>!r.cancelado);
+  const pm=Array(12).fill(0); l.forEach(r=>{ const m=+String(r.data).slice(5,7)-1; if(m>=0&&m<12) pm[m]++; });
+  const anoAtual=String(new Date().getFullYear())===ano, mesAt=new Date().getMonth();
+  const mesesCont=anoAtual?mesAt+1:12, maior=pm.indexOf(Math.max(...pm));
+  $('gf-kp').innerHTML=`<div><small>Mortes no ano</small><b>${l.length}</b></div>`
+    +(anoAtual?`<div><small>Este mês</small><b style="color:#e11d48">${pm[mesAt]}</b></div>`:`<div><small>Pior mês</small><b style="color:#e11d48">${l.length?MESES_C[maior]:'—'}</b></div>`)
+    +`<div><small>Média / mês</small><b>${String(Math.round(l.length/mesesCont*10)/10).replace('.',',')}</b></div>`;
+  if(!l.length){ ['gf-barras','gf-rosca'].forEach(id=>$(id).innerHTML=`<div class="gf-vz">Nenhuma morte lançada em ${esc(ano)}.</div>`); return; }
+  // barras
+  const W=360,H=230,E=28,B=26,T=20, max=Math.max(10,Math.ceil(Math.max(...pm)*1.15/10)*10), bw=(W-E-4)/12, y=v=>H-B-v/max*(H-B-T);
+  let g=''; for(let k=0;k<=4;k++){ const v=Math.round(max*k/4); g+=`<line x1="${E}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#e3ebe6"/><text x="${E-4}" y="${y(v)+4}" text-anchor="end" font-size="10" fill="#5b6b63">${v}</text>`; }
+  pm.forEach((v,i)=>{ const x=E+i*bw+3, w=bw-6; g+=`<rect x="${x}" y="${y(v)}" width="${w}" height="${H-B-y(v)}" rx="2" fill="#f43f5e"/>`+(v?`<text x="${x+w/2}" y="${y(v)-4}" text-anchor="middle" font-size="11" font-weight="800" fill="#14261d">${v}</text>`:'')+`<text x="${x+w/2}" y="${H-9}" text-anchor="middle" font-size="10" fill="#5b6b63">${MESES_C[i]}</text>`; });
+  $('gf-barras').innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Mortes por mês em ${esc(ano)}">${g}</svg>`;
+  // rosca: 8 maiores causas + Outras
+  const pc={}; l.forEach(r=>{ const k=r.causa||'Não informada'; pc[k]=(pc[k]||0)+1; });
+  let it=Object.entries(pc).sort((a,b)=>b[1]-a[1]); if(it.length>9){ const resto=it.slice(8).reduce((s,x)=>s+x[1],0); it=[...it.slice(0,8),['Outras',resto]]; }
+  const tot=l.length, cx=100,cy=100,R=94,r=56; let a=-Math.PI/2, seg='';
+  const pt=(rr,an)=>[cx+rr*Math.cos(an),cy+rr*Math.sin(an)];
+  it.forEach(([n,v],i)=>{ const cor=n==='Outras'?'#334155':GF_CORES[i%GF_CORES.length]; const a2=a+v/tot*2*Math.PI;
+    if(it.length===1){ seg+=`<circle cx="${cx}" cy="${cy}" r="${(R+r)/2}" fill="none" stroke="${cor}" stroke-width="${R-r}"/>`; }
+    else { const la=a2-a>Math.PI?1:0, [x1,y1]=pt(R,a),[x2,y2]=pt(R,a2),[x3,y3]=pt(r,a2),[x4,y4]=pt(r,a);
+      seg+=`<path d="M${x1},${y1} A${R},${R} 0 ${la} 1 ${x2},${y2} L${x3},${y3} A${r},${r} 0 ${la} 0 ${x4},${y4}Z" fill="${cor}" stroke="#fff" stroke-width="2"/>`; }
+    const pc2=Math.round(v/tot*100); if(pc2>=3){ const [tx,ty]=pt((R+r)/2,(a+a2)/2); seg+=`<text x="${tx}" y="${ty+4}" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">${pc2}%</text>`; }
+    it[i].push(cor); a=a2; });
+  seg+=`<text x="${cx}" y="${cy+2}" text-anchor="middle" font-size="26" font-weight="800" fill="#14261d">${tot}</text><text x="${cx}" y="${cy+20}" text-anchor="middle" font-size="11" fill="#5b6b63">mortes</text>`;
+  $('gf-rosca').innerHTML=`<div class="gf-dn"><svg viewBox="0 0 200 200" width="190" height="190" role="img" aria-label="Causas de morte">${seg}</svg><div class="gf-lg">${it.map(([n,v,c])=>`<div><i style="background:${c}"></i>${esc(n)} <b>${v}</b></div>`).join('')}</div></div>`;
 }
 $('b-mortes-prop').addEventListener('click',()=>{ aba('t-mortes'); window.scrollTo(0,0); carregarMortes(); });
 $('b-mapa').addEventListener('click',()=>{ aba('t-mapa'); window.scrollTo(0,0); });
@@ -1649,11 +1737,11 @@ $('u-av').addEventListener('click',async()=>{
 /* ---------- navegação ---------- */
 function aba(id){
   if((id==='t-exp'||id==='t-usu'||id==='t-rc'||id==='t-animal') && !ehAdmin()) id='t-apl';
-  if(id==='t-brincos' && !ehAdmin()) id='t-apl';
+  if((id==='t-brincos'||id==='t-graf') && !ehAdmin()) id='t-apl';
   if(id==='t-morte' && !ehAdmin()) id='t-apl';                       // lançar morte: só administrador
   if((id==='t-mortes'||id==='t-hist') && ehPeao()) id='t-apl';        // peão: só a tela de aplicações
-  if(['t-form','t-mortes','t-guia','t-morte'].includes(id) && ehProprietario()) id='t-apl';  // proprietário: só histórico de medicação e mapa das baias dele
-  ['t-apl','t-form','t-hist','t-exp','t-usu','t-rc','t-animal','t-mapa','t-brincos','t-morte','t-mortes','t-guia'].forEach(s=>$(s).classList.toggle('hidden',s!==id));
+  if(ehProprietario()) id='t-mapa';   // proprietário: só o mapa de ronda das baias dele
+  ['t-apl','t-form','t-hist','t-exp','t-usu','t-rc','t-animal','t-mapa','t-brincos','t-morte','t-mortes','t-guia','t-graf'].forEach(s=>$(s).classList.toggle('hidden',s!==id));
   const nav = ['t-form','t-mapa','t-brincos','t-morte','t-mortes','t-guia'].includes(id) ? 't-apl' : id==='t-animal' ? 't-rc' : id;
   if(id==='t-apl') atualizarContadorBrincos();
   if(id==='t-mapa') renderMapa();
@@ -1662,6 +1750,7 @@ function aba(id){
   if(id==='t-apl') carregarHoje();
   if(id==='t-hist') carregarHistorico();
   if(id==='t-rc') carregarRechacos();
+  if(id==='t-graf') carregarGraficos();
   if(id==='t-usu'){ carregarUsuarios(); atualizarAnimaisUI(); }
 }
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>aba(b.dataset.t)));
@@ -2588,7 +2677,7 @@ async function iniciar(){
       if(!respondeu) return; // sinal fraco: continua com o que tem, envia quando der
       if(!sessao || sessao.user.id!==salvo.id){ precisaLogin=true; atualizarStatus(); return; }
       user=sessao.user;
-      try{ await comTempo(carregarPerfil(),10000); $('u-nome').textContent=nomeUsuario(); mostrarAvatar(); aplicarPerfilUI(); }
+      try{ await comTempo(carregarPerfil(),10000); $('u-nome').textContent=nomeUsuario(); mostrarAvatar(); aplicarPerfilUI(); if(ehProprietario() && $('t-mapa').classList.contains('hidden')) aba('t-mapa'); }
       catch(err){ if(!ehErroRede(err)){ await sb.auth.signOut({scope:'local'}).catch(()=>{}); LS.del('ronda_sessao'); user=null; mostrarLogin(); mostraErroLogin(msgErro(err)); } }
     })();
     return;
