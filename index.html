@@ -119,6 +119,17 @@ textarea.inp{min-height:76px;resize:vertical}
 .mt-item .mini{flex:none;width:64px;height:64px;border-radius:10px;background:#e9eef0 center/cover no-repeat}
 .mt-item b{font-size:18px}.mt-item small{display:block;color:var(--muted);font-size:15px}
 .mt-item.can{opacity:.5}
+.btn.guia-b{background:#fff;color:#1e3a8a;border:2.5px solid #1e3a8a}
+.gu-card{background:#fff;border:2px solid var(--line);border-radius:16px;margin-bottom:12px;overflow:hidden}
+.gu-card h4{margin:0;padding:12px 14px;background:#14532d;color:#fff;font-size:20px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.gu-card h4 small{font-size:14px;font-weight:700;background:#fff3cd;color:#6b4c00;border-radius:8px;padding:3px 8px}
+.gu-it{padding:10px 14px;border-top:1.5px solid var(--line)}
+.gu-it:first-of-type{border-top:0}
+.gu-it b{font-size:18px}
+.gu-it .d{display:flex;justify-content:space-between;gap:10px;margin-top:2px;font-size:16px}
+.gu-it .d span:first-child{font-weight:800;color:var(--pri)}
+.gu-it .alt{font-size:14.5px;color:var(--muted);margin-top:3px}
+.gu-card .gu-usar{display:block;width:calc(100% - 28px);margin:4px 14px 12px;min-height:50px;border-radius:12px;border:2px solid var(--pri);background:var(--pri-soft);color:var(--pri);font-size:17px;font-weight:800;cursor:pointer}
 .btn.mapa-b{background:#fff;color:#14532d;border:2.5px solid #14532d}
 .mapa-card{padding:12px 10px}
 .mapa{margin-top:6px}
@@ -209,6 +220,10 @@ textarea.inp{min-height:76px;resize:vertical}
       <button class="btn morte-b" id="b-morte" style="margin-top:0;margin-bottom:14px">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 8h10"/></svg>
         Lançar morte
+      </button>
+      <button class="btn guia-b" id="b-guia" style="margin-top:0;margin-bottom:14px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M4 17a3 3 0 0 1 3-3h11"/><path d="M9 8h5"/></svg>
+        Guia de tratamentos
       </button>
       <button class="btn mapa-b" id="b-mapa" style="margin-top:0;margin-bottom:14px">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
@@ -449,6 +464,14 @@ textarea.inp{min-height:76px;resize:vertical}
           <div class="br-info" id="br-info"></div>
         </div>
       </div>
+    </section>
+
+    <!-- GUIA DE TRATAMENTOS -->
+    <section id="t-guia" class="hidden">
+      <button class="voltar" id="b-voltar-guia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Aplicações</button>
+      <div class="card"><h3>Guia de tratamentos</h3><p class="hint">Medicação e dose indicadas para cada doença. Toque numa doença para lançar a aplicação já com esse tratamento.</p>
+        <input class="inp" id="gu-busca" type="search" placeholder="Buscar doença ou remédio…" aria-label="Buscar no guia"></div>
+      <div id="gu-lista"></div>
     </section>
 
     <!-- MAPA DE RONDA -->
@@ -1109,6 +1132,24 @@ async function entrar(){
   carregarSugestoes(); aba('t-apl'); atualizarStatus(); checarConexao(); carregarLotes(); carregarAnimais();
 }
 
+/* ---------- guia de tratamentos (mesma tabela dos tratamentos pré-definidos) ---------- */
+const doseTexto=(o)=>{ if(o.fixo!=null){ const u=unidadeDe(o.nome); return fmtDose({dose_ml:o.fixo,unidade:u}); } return `${String(o.ml).replace('.',',')} ml a cada ${o.kg} kg`; };
+function renderGuia(){
+  const q=$('gu-busca').value.trim().toLowerCase();
+  const html=Object.entries(PROTOCOLOS).filter(([doenca,itens])=>!q || doenca.toLowerCase().includes(q) || itens.some(it=>it.opcoes.some(o=>o.nome.toLowerCase().includes(q)))).map(([doenca,itens])=>`
+    <div class="gu-card"><h4>${esc(doenca)}${AVISOS_PROTOCOLO[doenca]?`<small>${esc(AVISOS_PROTOCOLO[doenca])}</small>`:''}</h4>
+      ${itens.map(it=>{ const o=it.opcoes[0], alts=it.opcoes.slice(1);
+        return `<div class="gu-it"><b>${esc(o.nome)}</b>${o.rotulo&&it.opcoes.every(x=>x.nome===o.nome)?'':''}
+          <div class="d"><span>${esc(doseTexto(o))}</span><span>${esc(it.via||'')}</span></div>
+          ${alts.length?`<div class="alt">Ou: ${alts.map(a=>esc(a.nome===o.nome?doseTexto(a):`${a.nome}${a.rotulo?' ('+a.rotulo+')':''} — ${doseTexto(a)}`)).join(' · ')}</div>`:''}</div>`; }).join('')}
+      <button type="button" class="gu-usar" data-d="${esc(doenca)}">Lançar aplicação com este tratamento</button></div>`).join('');
+  $('gu-lista').innerHTML = html || '<div class="vazio">Nada encontrado.</div>';
+}
+$('b-guia').addEventListener('click',()=>{ $('gu-busca').value=''; renderGuia(); aba('t-guia'); window.scrollTo(0,0); });
+$('b-voltar-guia').addEventListener('click',()=>aba('t-apl'));
+$('gu-busca').addEventListener('input',renderGuia);
+$('gu-lista').addEventListener('click',e=>{ const b=e.target.closest('.gu-usar'); if(!b) return; abrirForm(); $('motivo').value=b.dataset.d; $('motivo').dispatchEvent(new Event('change')); });
+
 /* ---------- mortes ---------- */
 let mtFoto=null, mtSexo='Macho', mtNecropsia=null;
 const opts=(lista,ph)=>(ph?`<option value="">${esc(ph)}</option>`:'')+lista.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
@@ -1471,8 +1512,8 @@ $('u-av').addEventListener('click',async()=>{
 function aba(id){
   if((id==='t-exp'||id==='t-usu'||id==='t-rc'||id==='t-animal') && !ehAdmin()) id='t-apl';
   if((id==='t-brincos'||id==='t-mortes') && !ehAdmin()) id='t-apl';
-  ['t-apl','t-form','t-hist','t-exp','t-usu','t-rc','t-animal','t-mapa','t-brincos','t-morte','t-mortes'].forEach(s=>$(s).classList.toggle('hidden',s!==id));
-  const nav = ['t-form','t-mapa','t-brincos','t-morte','t-mortes'].includes(id) ? 't-apl' : id==='t-animal' ? 't-rc' : id;
+  ['t-apl','t-form','t-hist','t-exp','t-usu','t-rc','t-animal','t-mapa','t-brincos','t-morte','t-mortes','t-guia'].forEach(s=>$(s).classList.toggle('hidden',s!==id));
+  const nav = ['t-form','t-mapa','t-brincos','t-morte','t-mortes','t-guia'].includes(id) ? 't-apl' : id==='t-animal' ? 't-rc' : id;
   if(id==='t-apl') atualizarContadorBrincos();
   if(id==='t-mapa') renderMapa();
   document.querySelectorAll('.nav button').forEach(b=> b.dataset.t===nav ? b.setAttribute('aria-current','page') : b.removeAttribute('aria-current'));
