@@ -57,8 +57,12 @@ window.APP_CONFIG = {
     'ZUPREVO'
   ],
 
+  // Sexo e raças do animal (aparecem para escolher)
+  SEXOS: ['Macho', 'Fêmea'],
+  RACAS: ['Nelore', 'Zebuíno', 'Cruzado', 'Híbrido', 'Brangus', 'Angus', 'Brahman', 'Outra'],
+
   // Medicações que não são em ml
-  UNIDADES: { 'PROBACTER': 'bisnaga', 'BIO-BAC': 'bisnaga', 'TERRACOTRIL': 'aplicação' },
+  UNIDADES: { 'PROBACTER': 'g', 'BIO-BAC': 'g', 'TERRACOTRIL': 'aplicação' },
 
   // TRATAMENTOS PRÉ-DEFINIDOS (tabela da fazenda). Ao escolher o motivo, as medicações já entram preenchidas.
   // Cada item: opcoes = produtos que podem ser usados (o 1º já vem marcado; os outros são alternativas).
@@ -73,18 +77,18 @@ window.APP_CONFIG = {
       { opcoes: [{ nome: 'AZIUM', fixo: 20, rotulo: '20 ml' }, { nome: 'AZIUM', fixo: 10, rotulo: '10 ml' }], via: 'Intramuscular' }
     ],
     'Refugo de bateia leve': [
-      { opcoes: [{ nome: 'PROBACTER', fixo: 1 }], via: 'Oral' },
+      { opcoes: [{ nome: 'PROBACTER', gramas: true }], via: 'Oral' },
       { opcoes: [{ nome: 'MERCEPTON', fixo: 50 }, { nome: 'HEPATOXAN', fixo: 50 }], via: 'Intramuscular' },
       { opcoes: [{ nome: 'CATOSAL B12', fixo: 20 }], via: 'Intramuscular' }
     ],
     'Refugo de bateia grave': [
-      { opcoes: [{ nome: 'PROBACTER', fixo: 1 }], via: 'Oral' },
+      { opcoes: [{ nome: 'PROBACTER', gramas: true }], via: 'Oral' },
       { opcoes: [{ nome: 'MERCEPTON', fixo: 50 }, { nome: 'HEPATOXAN', fixo: 50 }], via: 'Intramuscular' },
       { opcoes: [{ nome: 'CATOSAL B12', fixo: 20 }], via: 'Intramuscular' },
       { opcoes: [{ nome: 'TERRAMICINA', ml: 1, kg: 10 }], via: 'Intramuscular' }
     ],
     'Diarreia': [
-      { opcoes: [{ nome: 'PROBACTER', fixo: 1 }], via: 'Oral' },
+      { opcoes: [{ nome: 'PROBACTER', gramas: true }], via: 'Oral' },
       { opcoes: [{ nome: 'CLAMOXYL LA', ml: 1, kg: 10, rotulo: '1ª opção' }, { nome: 'KINETOMAX', ml: 3, kg: 40, rotulo: '2ª opção' }, { nome: 'BORGAL', ml: 1, kg: 15, rotulo: '3ª opção' }], via: 'Intramuscular' }
     ],
     'Timpanismo': [
