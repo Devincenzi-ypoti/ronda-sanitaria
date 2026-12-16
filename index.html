@@ -111,6 +111,14 @@ textarea.inp{min-height:76px;resize:vertical}
 .br-campos .lab{margin-top:8px}
 .br-fotos-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}.br-fotos-nav .btn{margin-top:8px;min-height:52px;font-size:17px}
 .br-info{margin-top:10px;font-size:16px;line-height:1.45}
+.btn.morte-b{background:#374151;color:#fff}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{min-height:58px;border-radius:12px;border:2px solid #6f8791;background:#fff;font-size:19px;font-weight:800;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}
+.mt-item{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px;margin-bottom:10px;cursor:pointer;color:var(--ink);font-size:16px}
+.mt-item .mini{flex:none;width:64px;height:64px;border-radius:10px;background:#e9eef0 center/cover no-repeat}
+.mt-item b{font-size:18px}.mt-item small{display:block;color:var(--muted);font-size:15px}
+.mt-item.can{opacity:.5}
 .btn.mapa-b{background:#fff;color:#14532d;border:2.5px solid #14532d}
 .mapa-card{padding:12px 10px}
 .mapa{margin-top:6px}
@@ -165,6 +173,7 @@ textarea.inp{min-height:76px;resize:vertical}
 .motivo{font-size:13px;color:var(--muted);margin-top:4px}
 .selo.pend{background:#fff3cd;color:#7a5a00}
 .selo.sb{background:#eef1f3;color:#4a5a61}
+.selo.mt{background:#374151;color:#fff}
 .tb tr.pend td.hr{color:#9a6a00}
 .aviso{background:#fff3cd;color:#7a5a00;border-radius:10px;padding:8px 12px;font-size:14px;margin:0 0 10px}
 .selo{display:inline-block;background:var(--acc-soft);color:var(--acc);font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;margin-top:4px;text-decoration:none}
@@ -196,6 +205,10 @@ textarea.inp{min-height:76px;resize:vertical}
       <button class="btn rech" id="b-rechaco" style="margin-top:0;margin-bottom:14px">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h11M11 7l5 5-5 5M20 5v14"/></svg>
         Rechaço de bateria
+      </button>
+      <button class="btn morte-b" id="b-morte" style="margin-top:0;margin-bottom:14px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 8h10"/></svg>
+        Lançar morte
       </button>
       <button class="btn mapa-b" id="b-mapa" style="margin-top:0;margin-bottom:14px">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
@@ -342,6 +355,59 @@ textarea.inp{min-height:76px;resize:vertical}
       </div>
       <p class="resumo" id="h-resumo"></p>
       <div id="h-lista"></div>
+    </section>
+
+    <!-- LANÇAR MORTE -->
+    <section id="t-morte" class="hidden">
+      <button class="voltar" id="b-voltar-morte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Aplicações</button>
+      <form class="card" id="f-morte" novalidate>
+        <h3>Lançar morte</h3>
+        <p class="hint">Campos com * são obrigatórios</p>
+        <div id="mt-foto-area">
+          <div id="mt-grande" class="fgrande hidden"><img id="mt-grande-img" alt="Foto do animal"><button type="button" class="fx" id="mt-foto-rm">Apagar foto</button></div>
+          <button type="button" class="fgal" id="mt-camera" style="margin-top:12px">📷 Tirar foto (opcional)</button>
+          <button type="button" class="fgal" id="mt-galeria">Escolher da galeria</button>
+          <input type="file" id="mt-in-cam" accept="image/*" capture="environment" class="hidden">
+          <input type="file" id="mt-in-gal" accept="image/*" class="hidden">
+        </div>
+        <label class="lab" for="mt-data">Data da morte *</label>
+        <input class="inp" type="date" id="mt-data">
+        <span class="lab">Curral de origem *</span>
+        <div class="row"><select class="inp" id="mt-linha" aria-label="Linha"></select><select class="inp" id="mt-curral" aria-label="Curral"></select></div>
+        <div id="mt-info"></div>
+        <div id="mt-num-box">
+          <label class="lab" for="mt-numero">Número do animal (brinco)</label>
+          <input class="inp" id="mt-numero" autocapitalize="characters" autocomplete="off" placeholder="Ex.: 2754">
+        </div>
+        <label class="lab" for="mt-local">Local da morte</label>
+        <input class="inp" id="mt-local" placeholder="Mesmo curral de origem" autocapitalize="characters">
+        <label class="lab" for="mt-causa">Causa da morte *</label>
+        <select class="inp" id="mt-causa"></select>
+        <input class="inp hidden" id="mt-causa-outra" placeholder="Descreva a causa" style="margin-top:8px">
+        <span class="lab">Necropsia *</span>
+        <div class="seg" id="mt-necropsia"><button type="button" data-v="sim" aria-pressed="false">Sim</button><button type="button" data-v="nao" aria-pressed="false">Não</button></div>
+        <label class="lab" for="mt-destino">Destino *</label>
+        <select class="inp" id="mt-destino"></select>
+        <span class="lab">Sexo</span>
+        <div class="seg" id="mt-sexo"><button type="button" data-v="Macho" aria-pressed="true">Macho</button><button type="button" data-v="Fêmea" aria-pressed="false">Fêmea</button></div>
+        <label class="lab" for="mt-raca">Raça</label>
+        <select class="inp" id="mt-raca"></select>
+        <label class="lab" for="mt-obs">Observação</label>
+        <textarea class="inp" id="mt-obs" rows="2" placeholder="Opcional"></textarea>
+        <button class="btn" type="submit" id="mt-salvar" style="background:#374151">Salvar morte</button>
+      </form>
+    </section>
+
+    <!-- MORTES REGISTRADAS (só administrador) -->
+    <section id="t-mortes" class="hidden">
+      <button class="voltar" id="b-voltar-mortes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Aplicações</button>
+      <div class="card filtros">
+        <h3>Mortes registradas</h3>
+        <div class="row"><div><label class="lab" for="mm-de">De</label><input class="inp" type="date" id="mm-de"></div><div><label class="lab" for="mm-ate">Até</label><input class="inp" type="date" id="mm-ate"></div></div>
+        <button class="btn sec" type="button" id="mm-xls">Baixar Excel das mortes</button>
+      </div>
+      <p class="resumo" id="mm-resumo"></p>
+      <div id="mm-lista"></div>
     </section>
 
     <!-- DIGITAR BRINCOS (só administrador) -->
@@ -532,6 +598,9 @@ const CFG = window.APP_CONFIG || {};
 const DEMO = !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY;
 const MEDS = (CFG.MEDICAMENTOS && CFG.MEDICAMENTOS.length) ? CFG.MEDICAMENTOS : ['Ivermectina 1%','Vacina clostridiose','Vitamina ADE','Oxitetraciclina','Doramectina'];
 const OUTRA = '__outra__';
+const CAUSAS_MORTE = CFG.CAUSAS_MORTE || ['Clostridiose','Pneumonia','Timpanismo','Acidose','Tristeza parasitária','Polioencefalomalácia','Trauma / acidente','Desconhecida'];
+const DESTINOS_MORTE = CFG.DESTINOS_MORTE || ['Enterrado','Graxaria','Queimado','Outro'];
+const RACAS = CFG.RACAS || ['Nelore','Cruzado','Brangus','Angus','Brahman','Outra'];
 const LINHAS = (CFG.LINHAS && CFG.LINHAS.length) ? CFG.LINHAS : 'ABCDEFGHIJKLMNOP'.split('');
 const CURRAIS_POR_LINHA = CFG.CURRAIS_POR_LINHA || 10;
 const MOTIVOS = (CFG.MOTIVOS && CFG.MOTIVOS.length) ? CFG.MOTIVOS : ['Pneumonia','Casco leve','Casco grave','Diarreia','Tristeza parasitária','Olho (ceratoconjuntivite)','Preventivo (rotina)'];
@@ -832,6 +901,7 @@ const demoDados = (()=>{
   return out;
 })();
 
+const demoMortes=[];
 /* ---------- camada de dados ---------- */
 const db = {
   async listar({de, ate, linha='', cancelados=true, tipo=''}){
@@ -864,6 +934,28 @@ const db = {
     const {error}=await sb.from('aplicacoes').insert(dados);
     if(error) throw error;
   },
+  async inserirMorte(r){
+    const {pendente,erro,fotos_pendentes,_tabela,...dados}=r;
+    if(DEMO){ if(!navigator.onLine) throw new Error('Failed to fetch'); if(demoMortes.some(x=>x.id===dados.id)){ const e=new Error('duplicate key'); e.code='23505'; throw e; }
+      const of=!!dados.numero_animal; demoMortes.unshift({...dados,responsavel:nomeUsuario(),criado_em:new Date().toISOString(),cancelado:false,numero_conferido_por:of?nomeUsuario():null,numero_conferido_em:of?new Date().toISOString():null}); return; }
+    const {error}=await sb.from('mortes').insert(dados); if(error) throw error;
+  },
+  async listarMortes({de,ate}){
+    if(DEMO){ if(!navigator.onLine) throw new Error('Failed to fetch'); return demoMortes.filter(r=>(!de||r.data>=de)&&(!ate||r.data<=ate)); }
+    let q=sb.from('mortes').select('*').order('data',{ascending:false}).order('lancado_em',{ascending:false}).limit(5000);
+    if(de) q=q.gte('data',de); if(ate) q=q.lte('data',ate);
+    const {data,error}=await q; if(error) throw error; return data;
+  },
+  async editarMorte(id,campos){
+    if(DEMO){ if(!navigator.onLine) throw new Error('Failed to fetch'); const m=demoMortes.find(x=>x.id===id); Object.assign(m,campos,{editado_em:new Date().toISOString(),editado_por:nomeUsuario()});
+      if('numero_animal' in campos) Object.assign(m,campos.numero_animal?{numero_conferido_por:nomeUsuario(),numero_conferido_em:new Date().toISOString()}:{numero_conferido_por:null,numero_conferido_em:null}); if(campos.cancelado) m.cancelado_por=nomeUsuario(); return; }
+    const {error}=await sb.from('mortes').update(campos).eq('id',id); if(error) throw error;
+  },
+  async mortesSemNumero(){
+    if(DEMO){ if(!navigator.onLine) throw new Error('Failed to fetch'); return demoMortes.filter(r=>!r.cancelado&&!r.numero_animal); }
+    const {data,error}=await sb.from('mortes').select('*').is('numero_animal',null).eq('cancelado',false).order('data').limit(500);
+    if(error) throw error; return data;
+  },
   // lançamentos que ainda não têm brinco conferido (mais antigos primeiro)
   async pendentesBrinco(){
     if(DEMO){ if(!navigator.onLine) throw new Error('Failed to fetch'); return demoDados.filter(r=>!r.cancelado&&!r.brinco_conferido_em).sort((a,b)=>horaDe(a).localeCompare(horaDe(b))); }
@@ -871,9 +963,11 @@ const db = {
     if(error) throw error; return data;
   },
   async contarPendentesBrinco(){
-    if(DEMO) return demoDados.filter(r=>!r.cancelado&&!r.brinco_conferido_em).length;
-    const {count,error}=await sb.from('aplicacoes').select('id',{count:'exact',head:true}).is('brinco_conferido_em',null).eq('cancelado',false);
-    if(error) throw error; return count||0;
+    if(DEMO) return demoDados.filter(r=>!r.cancelado&&!r.brinco_conferido_em).length + demoMortes.filter(r=>!r.cancelado&&!r.numero_animal).length;
+    const [a,m]=await Promise.all([
+      sb.from('aplicacoes').select('id',{count:'exact',head:true}).is('brinco_conferido_em',null).eq('cancelado',false),
+      sb.from('mortes').select('id',{count:'exact',head:true}).is('numero_animal',null).eq('cancelado',false)]);
+    if(a.error) throw a.error; return (a.count||0)+(m.error?0:(m.count||0));
   },
   async conferirBrinco(id,{brinco,caravana,animal_id}){
     if(DEMO){ if(!navigator.onLine) throw new Error('Failed to fetch'); Object.assign(demoDados.find(x=>x.id===id),{brinco:brinco||null,caravana:caravana||null,animal_id:animal_id||undefined,brinco_conferido_por:nomeUsuario(),brinco_conferido_em:new Date().toISOString()}); return; }
@@ -996,6 +1090,134 @@ async function entrar(){
   carregarSugestoes(); aba('t-apl'); atualizarStatus(); checarConexao(); carregarLotes(); carregarAnimais();
 }
 
+/* ---------- mortes ---------- */
+let mtFoto=null, mtSexo='Macho', mtNecropsia=null;
+const opts=(lista,ph)=>(ph?`<option value="">${esc(ph)}</option>`:'')+lista.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
+$('mt-linha').innerHTML='<option value="">Linha…</option>'+LINHAS.map(L=>`<option value="${esc(L)}">Linha ${esc(L)}</option>`).join('');
+$('mt-causa').innerHTML=opts([...CAUSAS_MORTE,'Outra…'],'Escolha a causa…');
+$('mt-destino').innerHTML=opts(DESTINOS_MORTE);
+$('mt-raca').innerHTML=opts(RACAS);
+function mtCurrais(){
+  const L=$('mt-linha').value, maxC=Math.max(CURRAIS_POR_LINHA,...LOTES.filter(l=>l.linha===L).map(l=>Number(l.curral)||0));
+  $('mt-curral').innerHTML='<option value="">Curral…</option>'+(L?Array.from({length:maxC},(_,i)=>`<option value="${i+1}">${esc(nomeCurral(L,i+1))}</option>`).join(''):'');
+  mtInfo();
+}
+function mtLote(){ const L=$('mt-linha').value, c=$('mt-curral').value; if(!L||!c) return null; const lt=lotesPorCurral.get(L+'-'+c)||[]; return lt; }
+function mtInfo(){
+  const L=$('mt-linha').value, c=$('mt-curral').value, lt=mtLote();
+  if(!L||!c){ $('mt-info').innerHTML=''; return; }
+  $('mt-local').placeholder=`${nomeCurral(L,c)} (mesmo curral)`;
+  if(!lt||!lt.length){ $('mt-info').innerHTML=`<div class="cinfo vazio">Curral ${esc(nomeCurral(L,c))} sem lote ativo no BovinoOS.</div>`; return; }
+  const ent=[...new Set(lt.map(l=>l.data_entrada).filter(Boolean))], ref=$('mt-data').value||hojeISO();
+  const dias=lt.map(l=>l.data_entrada?diasDesde(l.data_entrada,ref):l.dias).filter(x=>x!=null);
+  $('mt-info').innerHTML=`<div class="cinfo2">
+    <div class="ci-l"><small>Fornecedor / proprietário</small><b>${esc([...new Set(lt.map(l=>l.proprietario).filter(Boolean))].join(', ')||'—')}</b></div>
+    <div class="ci-l"><small>Lote</small><b>${esc(lt.map(l=>l.lote).join(', '))}</b></div>
+    <div class="ci-g"><div><small>Entrada</small><b>${esc(ent.map(fmtISO).join(', ')||'—')}</b></div><div><small>Dias de baia</small><b>${dias.length?Math.min(...dias):'—'}</b></div></div></div>`;
+}
+$('mt-linha').addEventListener('change',mtCurrais); $('mt-curral').addEventListener('change',mtInfo); $('mt-data').addEventListener('change',mtInfo);
+$('mt-causa').addEventListener('change',()=>{ $('mt-causa-outra').classList.toggle('hidden',$('mt-causa').value!=='Outra…'); });
+function segEscolher(id,v){ $(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v))); }
+$('mt-sexo').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; mtSexo=b.dataset.v; segEscolher('mt-sexo',mtSexo); });
+$('mt-necropsia').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; mtNecropsia=b.dataset.v; segEscolher('mt-necropsia',mtNecropsia); });
+function mtMostrarFoto(){
+  const tem=!!mtFoto; $('mt-grande').classList.toggle('hidden',!tem); $('mt-camera').classList.toggle('hidden',tem); $('mt-galeria').classList.toggle('hidden',tem);
+  if(tem){ mtFoto._u=mtFoto._u||URL.createObjectURL(mtFoto.blob); $('mt-grande-img').src=mtFoto._u; }
+}
+async function mtReceberFoto(file){ if(!file) return; try{ mtFoto={blob:await comprimirFoto(file)}; mtMostrarFoto(); }catch(e){ toast('Não foi possível abrir a foto'); } }
+$('mt-camera').addEventListener('click',()=>$('mt-in-cam').click()); $('mt-galeria').addEventListener('click',()=>$('mt-in-gal').click());
+['mt-in-cam','mt-in-gal'].forEach(id=>$(id).addEventListener('change',e=>{ const f=e.target.files[0]; e.target.value=''; mtReceberFoto(f); }));
+$('mt-foto-rm').addEventListener('click',()=>{ if(confirm('Apagar esta foto?')){ mtFoto=null; mtMostrarFoto(); } });
+$('mt-grande-img').addEventListener('click',()=>{ if(mtFoto) abrirVisor($('mt-grande-img').src); });
+function abrirMorte(){
+  $('f-morte').reset(); mtFoto=null; mtMostrarFoto(); mtSexo='Macho'; segEscolher('mt-sexo','Macho'); mtNecropsia=null; segEscolher('mt-necropsia','');
+  $('mt-data').value=hojeISO(); $('mt-data').max=hojeISO(); $('mt-causa-outra').classList.add('hidden'); $('mt-raca').value=RACAS[0]; $('mt-destino').value=DESTINOS_MORTE[0];
+  mtCurrais();
+  aba('t-morte'); window.scrollTo(0,0);
+}
+$('b-morte').addEventListener('click',abrirMorte);
+$('b-voltar-morte').addEventListener('click',()=>aba('t-apl'));
+$('f-morte').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const L=$('mt-linha').value, c=$('mt-curral').value;
+  let causa=$('mt-causa').value; if(causa==='Outra…') causa=$('mt-causa-outra').value.trim();
+  const faltam=[]; if(!$('mt-data').value) faltam.push('a data'); if(!L||!c) faltam.push('linha e curral'); if(!causa) faltam.push('a causa da morte'); if(!mtNecropsia) faltam.push('se teve necropsia');
+  if(faltam.length){ await modal({titulo:'Falta preencher',texto:'Falta: '+faltam.join(', ')+'.',sim:'Entendi',soFechar:true}); return; }
+  const lt=mtLote()||[], ref=$('mt-data').value, ent=lt.map(l=>l.data_entrada).filter(Boolean).sort().pop()||null;
+  const id=novoId(), path=mtFoto?`morte/${id}/${novoId()}.jpg`:null;
+  const btn=$('mt-salvar'); btn.disabled=true;
+  try{
+    if(path) await fotosLocal.put(path,mtFoto.blob);
+    const r={_tabela:'mortes',id,data:ref,linha:L,curral:c,local_morte:$('mt-local').value.trim().toUpperCase()||nomeCurral(L,c),
+      lote:lt.map(l=>l.lote).join(', ')||null, fornecedor:[...new Set(lt.map(l=>l.proprietario).filter(Boolean))].join(', ')||null,
+      data_entrada:ent, dias:ent?diasDesde(ent,ref):null, causa, necropsia:mtNecropsia==='sim', destino:$('mt-destino').value, sexo:mtSexo, raca:$('mt-raca').value,
+      numero_animal:$('mt-numero').value.trim().toUpperCase()||null, obs:$('mt-obs').value.trim()||null,
+      fotos:path?[path]:[], fotos_pendentes:path?[path]:[], responsavel:nomeUsuario(), lancado_em:new Date().toISOString(), criado_por:user.id};
+    fila.gravar([...fila.ler(),r]);
+    const enviado=await sincronizar();
+    toast(enviado.has(id)?'✔ Morte salva na nuvem':'✔ Morte salva no celular · será enviada ao conectar');
+    aba('t-apl'); atualizarContadorBrincos();
+  }catch(err){ modal({titulo:'Não foi possível salvar',texto:msgErro(err),sim:'Entendi',soFechar:true}); }
+  finally{ btn.disabled=false; }
+});
+// lista e Excel (administrador)
+let cacheMortes=[];
+async function carregarMortes(){
+  if(!$('mm-de').value){ const d=new Date(); d.setDate(1); $('mm-de').value=hojeISO(d); $('mm-ate').value=hojeISO(); }
+  $('mm-lista').innerHTML='<div class="carreg">Carregando…</div>';
+  try{ cacheMortes=await comTempo(db.listarMortes({de:$('mm-de').value,ate:$('mm-ate').value}),15000); }
+  catch(err){ $('mm-lista').innerHTML=`<div class="vazio">${esc(ehErroRede(err)?'Sem conexão. A lista de mortes aparece quando o celular conectar.':msgErro(err))}</div>`; return; }
+  const pend=fila.ler().filter(r=>r._tabela==='mortes').map(r=>({...r,pendente:true}));
+  cacheMortes=[...pend.filter(p=>!cacheMortes.some(x=>x.id===p.id)),...cacheMortes];
+  const ativas=cacheMortes.filter(r=>!r.cancelado);
+  $('mm-resumo').textContent=`${ativas.length} morte(s) no período`;
+  $('mm-lista').innerHTML=cacheMortes.map((r,i)=>`<button type="button" class="mt-item${r.cancelado?' can':''}" data-i="${i}"><span class="mini" data-foto="${esc((r.fotos||[])[0]||'')}"></span>
+    <span><b>${esc(fmtISO(r.data))} · ${esc(nomeCurral(r.linha,r.curral))}</b>${r.numero_animal?` · nº ${esc(r.numero_animal)}`:' <span class="selo sb">Sem número</span>'}
+    <small>${esc(r.causa||'')} · ${esc(r.destino||'')}${r.necropsia?' · necropsia':''}</small>
+    <small>${esc([r.lote?'Lote '+r.lote:'',r.fornecedor||''].filter(Boolean).join(' · '))}</small>
+    <small>${esc(r.responsavel||'')}${r.pendente?' · ⏱ aguardando envio':''}${r.cancelado?' · CANCELADA':''}</small></span></button>`).join('') || '<div class="vazio">Nenhuma morte no período.</div>';
+  $('mm-lista').querySelectorAll('.mini[data-foto]').forEach(el=>{ if(el.dataset.foto) urlDaFoto(el.dataset.foto).then(u=>{ if(u) el.style.backgroundImage=`url("${u}")`; }); });
+}
+['mm-de','mm-ate'].forEach(id=>$(id).addEventListener('change',carregarMortes));
+$('b-voltar-mortes').addEventListener('click',()=>aba('t-apl'));
+$('mm-lista').addEventListener('click',async e=>{
+  const b=e.target.closest('.mt-item'); if(!b) return; const r=cacheMortes[+b.dataset.i]; if(!r) return;
+  let fotoUrl=null; try{ fotoUrl=r.fotos&&r.fotos[0]?await urlDaFoto(r.fotos[0]):null; }catch(_){}
+  const det=`${fotoUrl?`<img src="${esc(fotoUrl)}" alt="Foto" style="width:100%;max-height:40vh;object-fit:contain;background:#111;border-radius:12px;margin-bottom:8px" data-visor="1">`:''}<dl>
+    <dt>Data da morte</dt><dd>${esc(fmtISO(r.data))}</dd>
+    <dt>Número do animal</dt><dd>${esc(r.numero_animal||'—')}${r.numero_conferido_por?`<br><small>✓ digitado por ${esc(r.numero_conferido_por)}</small>`:''}</dd>
+    <dt>Curral de origem</dt><dd>${esc(nomeCurral(r.linha,r.curral))}</dd><dt>Local da morte</dt><dd>${esc(r.local_morte||'—')}</dd>
+    <dt>Lote</dt><dd>${esc(r.lote||'—')}</dd><dt>Fornecedor</dt><dd>${esc(r.fornecedor||'—')}</dd>
+    <dt>Entrada</dt><dd>${esc(r.data_entrada?fmtISO(r.data_entrada):'—')}${r.dias!=null?` · ${esc(r.dias)} dias de baia`:''}</dd>
+    <dt>Causa</dt><dd><b>${esc(r.causa||'—')}</b></dd><dt>Necropsia</dt><dd>${r.necropsia?'Sim':'Não'}</dd><dt>Destino</dt><dd>${esc(r.destino||'—')}</dd>
+    <dt>Sexo / raça</dt><dd>${esc([r.sexo,r.raca].filter(Boolean).join(' · ')||'—')}</dd>
+    ${r.obs?`<dt>Observação</dt><dd>${esc(r.obs)}</dd>`:''}<dt>Lançado por</dt><dd>${esc(r.responsavel||'')}</dd>
+    ${r.cancelado?`<dt>Cancelada</dt><dd>${esc(r.cancelado_motivo||'')} (${esc(r.cancelado_por||'')})</dd>`:''}</dl>`;
+  const acoes=(!r.cancelado&&!r.pendente)?[{v:'num',t:r.numero_animal?'Corrigir número do animal':'Digitar número do animal'},{v:'can',t:'Cancelar este lançamento',perigo:true}]:[];
+  const pm=modal({titulo:'Morte',detalhes:det,sim:'Fechar',soFechar:true,acoes});
+  const im=$('m-det').querySelector('img[data-visor]'); if(im) im.addEventListener('click',()=>abrirVisor(im.src));
+  const esc2=await pm;
+  try{
+    if(esc2==='num'){ const n=await modal({titulo:'Número do animal',campo:{rotulo:'Brinco / número do animal',valor:r.numero_animal||'',placeholder:'Ex.: 2754'},sim:'Salvar',obrigatorio:true}); if(!n) return; await db.editarMorte(r.id,{numero_animal:n.toUpperCase()}); toast('✔ Número salvo'); carregarMortes(); atualizarContadorBrincos(); }
+    if(esc2==='can'){ const m=await modal({titulo:'Cancelar este lançamento?',texto:'Ele continua na lista, marcado como cancelado.',campo:{rotulo:'Motivo do cancelamento *',placeholder:'Ex.: lançado em dobro'},sim:'Cancelar lançamento',perigo:true,obrigatorio:true}); if(!m) return; await db.editarMorte(r.id,{cancelado:true,cancelado_motivo:m}); toast('Lançamento cancelado'); carregarMortes(); }
+  }catch(err){ modal({titulo:'Não foi possível salvar',texto:msgErro(err),sim:'Entendi',soFechar:true}); }
+});
+$('mm-xls').addEventListener('click',async()=>{
+  const b=$('mm-xls'); b.disabled=true;
+  try{
+    await carregarScript('lib/xlsx.full.min.js');
+    const cab=['DATA DA MORTE','NÚMERO DO ANIMAL','LOTE','CURRAL DE ORIGEM','LOCAL DA MORTE','DESTINO','DATA ENTRADA','SEXO','RAÇA','FORNECEDOR','CAUSA DA MORTE','NECROPSIA','DIAS DE BAIA','OBSERVAÇÃO','LANÇADO POR'];
+    const linhasM=cacheMortes.filter(r=>!r.cancelado&&!r.pendente).map(r=>[fmtISO(r.data),r.numero_animal||'',r.lote?'LOTE '+r.lote:'',`${r.linha}-${pad2(r.curral)}`,(r.local_morte||'').replace(/^([A-Z])0?(\d+)$/,(m,a,n)=>`${a}-${String(n).padStart(2,'0')}`),
+      (r.destino||'').toUpperCase(),r.data_entrada?fmtISO(r.data_entrada):'',(r.sexo||'').toUpperCase(),(r.raca||'').toUpperCase(),(r.fornecedor||'').toUpperCase(),(r.causa||'').toUpperCase(),r.necropsia?'SIM':'NÃO',r.dias??'',r.obs||'',r.responsavel||'']);
+    const ws=XLSX.utils.aoa_to_sheet([cab,...linhasM]);
+    ws['!cols']=[13,16,14,16,15,12,13,8,10,24,22,11,12,30,20].map(w=>({wch:w}));
+    ws['!autofilter']={ref:`A1:O${linhasM.length+1}`};
+    const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Mortes');
+    XLSX.writeFile(wb,`mortes_${$('mm-de').value}_a_${$('mm-ate').value}.xlsx`); toast('Excel gerado');
+  }catch(err){ modal({titulo:'Erro ao gerar Excel',texto:msgErro(err),sim:'Entendi',soFechar:true}); }
+  finally{ b.disabled=false; }
+});
+
 /* ---------- digitar brincos (administrador) ---------- */
 let filaBr=[], brIdx=0, brFoto=0;
 async function atualizarContadorBrincos(){
@@ -1004,14 +1226,18 @@ async function atualizarContadorBrincos(){
 }
 $('b-mais').addEventListener('click',async()=>{
   const n=$('b-mais-n').classList.contains('hidden')?0:$('b-mais-n').textContent;
-  const e=await modal({titulo:'Mais opções',sim:'Fechar',soFechar:true,acoes:[{v:'br',t:`Digitar brincos${n?` (${n})`:''}`}]});
+  const e=await modal({titulo:'Mais opções',sim:'Fechar',soFechar:true,acoes:[{v:'br',t:`Digitar brincos${n?` (${n})`:''}`},{v:'mt',t:'Mortes registradas'}]});
   if(e==='br') abrirDigitarBrincos();
+  if(e==='mt'){ aba('t-mortes'); window.scrollTo(0,0); carregarMortes(); }
 });
 $('b-voltar-br').addEventListener('click',()=>{ if(!$('br-edit').classList.contains('hidden')){ mostrarListaBr(); } else aba('t-apl'); });
 async function abrirDigitarBrincos(){
   aba('t-brincos'); window.scrollTo(0,0); mostrarListaBr();
   $('br-lista').innerHTML='<div class="carreg">Carregando…</div>';
-  try{ filaBr=await comTempo(db.pendentesBrinco(),15000); }
+  try{
+    const [apl,mts]=await Promise.all([comTempo(db.pendentesBrinco(),15000), comTempo(db.mortesSemNumero(),15000).catch(()=>[])]);
+    filaBr=[...mts.map(m=>({...m,_morte:true})),...apl].sort((a,b)=>(a.data+horaDe(a)).localeCompare(b.data+horaDe(b)));
+  }
   catch(err){ $('br-lista').innerHTML=`<div class="vazio">${esc(ehErroRede(err)?'Sem conexão. Para digitar os brincos o celular precisa estar conectado.':msgErro(err))}</div>`; return; }
   renderListaBr();
 }
@@ -1020,8 +1246,8 @@ function renderListaBr(){
   $('br-resumo').textContent = filaBr.length ? `${filaBr.length} lançamento(s) sem brinco, dos mais antigos para os mais novos.` : 'Tudo em dia: nenhum lançamento sem brinco.';
   $('br-lista').innerHTML = filaBr.map((r,i)=>`<button type="button" class="br-item" data-i="${i}">
       <span class="mini" data-foto="${esc((r.fotos||[])[0]||'')}">${(r.fotos||[]).length?'':'sem foto'}</span>
-      <span><b>${esc(nomeCurral(r.linha,r.curral))}</b> · ${esc(fmtISO(r.data))} ${fmtHora(horaDe(r))}${r.tipo==='rechaco'?' <span class="selo rc">Rechaço</span>':''}
-      <small>${esc((r.medicacoes||[]).map(m=>m.medicacao).join(', '))} · ${esc(r.responsavel||'')}</small>
+      <span><b>${esc(nomeCurral(r.linha,r.curral))}</b> · ${esc(fmtISO(r.data))} ${fmtHora(horaDe(r))}${r.tipo==='rechaco'?' <span class="selo rc">Rechaço</span>':''}${r._morte?' <span class="selo mt">Morte</span>':''}
+      <small>${esc(r._morte?('Causa: '+(r.causa||'')):(r.medicacoes||[]).map(m=>m.medicacao).join(', '))} · ${esc(r.responsavel||'')}</small>
       ${r.brinco||r.caravana?`<small>Digitado no curral: ${esc([r.brinco,r.caravana].filter(Boolean).join(' · '))}</small>`:''}</span></button>`).join('') || '<div class="vazio">✓ Nenhum lançamento esperando brinco.</div>';
   $('br-lista').querySelectorAll('.mini[data-foto]').forEach(el=>{ if(el.dataset.foto) urlDaFoto(el.dataset.foto).then(u=>{ if(u) el.style.backgroundImage=`url("${u}")`; }); });
 }
@@ -1031,10 +1257,12 @@ function abrirItemBr(i){
   brIdx=i; brFoto=0; const r=filaBr[i];
   $('br-lista-v').classList.add('hidden'); $('br-edit').classList.remove('hidden'); window.scrollTo(0,0);
   $('br-pos').textContent=`${i+1} de ${filaBr.length}`;
-  $('br-info').innerHTML=`<b style="font-size:20px">Curral ${esc(nomeCurral(r.linha,r.curral))}</b> · ${esc(fmtISO(r.data))} às ${fmtHora(horaDe(r))}${r.tipo==='rechaco'?' <span class="selo rc">Rechaço</span>':''}<br>
-    ${esc((r.medicacoes||[]).map(m=>m.medicacao+' '+fmtML(m.dose_ml)).join(', '))} · ${esc(r.motivo||'')}<br>
+  $('br-info').innerHTML=`<b style="font-size:20px">Curral ${esc(nomeCurral(r.linha,r.curral))}</b> · ${esc(fmtISO(r.data))} às ${fmtHora(horaDe(r))}${r.tipo==='rechaco'?' <span class="selo rc">Rechaço</span>':''}${r._morte?' <span class="selo mt">Morte</span>':''}<br>
+    ${r._morte?esc('Causa: '+(r.causa||'')+(r.destino?' · '+r.destino:'')):esc((r.medicacoes||[]).map(m=>m.medicacao+' '+fmtML(m.dose_ml)).join(', '))+' · '+esc(r.motivo||'')}<br>
     <span style="color:var(--muted)">${esc([r.dono,r.lote?'Lote '+r.lote:'',`lançado por ${r.responsavel||''}`].filter(Boolean).join(' · '))}</span>`;
-  $('br-brinco').value=r.brinco||''; $('br-caravana').value=r.caravana||''; $('br-animal').innerHTML='';
+  $('br-brinco').value=(r._morte?r.numero_animal:r.brinco)||''; $('br-caravana').value=r.caravana||''; $('br-animal').innerHTML='';
+  $('br-caravana').closest('div').classList.toggle('hidden',!!r._morte);
+  document.querySelector('label[for=br-brinco]').textContent = r._morte ? 'Número do animal' : 'Brinco (amarelo)';
   mostrarFotoBr(); medirTopo();
 }
 function mostrarFotoBr(){
@@ -1096,7 +1324,8 @@ $('br-salvar').addEventListener('click',async()=>{
   let animal_id=null; if(ANIMAIS.length && brinco){ const t=buscarAnimais(brinco,{linha:r.linha,curral:r.curral,campo:'brinco'})[0]; if(t&&t._p>=100) animal_id=t.id; }
   const b=$('br-salvar'); b.disabled=true; b.textContent='Salvando…';
   try{
-    await comTempo(db.conferirBrinco(r.id,{brinco,caravana,animal_id}),15000);
+    if(r._morte){ if(!brinco){ toast('Digite o número do animal'); return; } await comTempo(db.editarMorte(r.id,{numero_animal:brinco}),15000); }
+    else await comTempo(db.conferirBrinco(r.id,{brinco,caravana,animal_id}),15000);
     filaBr.splice(brIdx,1); toast('✔ Brinco salvo · lançamento oficial');
     atualizarContadorBrincos(); abrirItemBr(brIdx);
   }catch(err){ modal({titulo:'Não foi possível salvar',texto:ehErroRede(err)?'Sem conexão. Tente de novo quando o celular conectar.':msgErro(err),sim:'Entendi',soFechar:true}); }
@@ -1222,9 +1451,9 @@ $('u-av').addEventListener('click',async()=>{
 /* ---------- navegação ---------- */
 function aba(id){
   if((id==='t-exp'||id==='t-usu'||id==='t-rc'||id==='t-animal') && !ehAdmin()) id='t-apl';
-  if(id==='t-brincos' && !ehAdmin()) id='t-apl';
-  ['t-apl','t-form','t-hist','t-exp','t-usu','t-rc','t-animal','t-mapa','t-brincos'].forEach(s=>$(s).classList.toggle('hidden',s!==id));
-  const nav = (id==='t-form'||id==='t-mapa'||id==='t-brincos') ? 't-apl' : id==='t-animal' ? 't-rc' : id;
+  if((id==='t-brincos'||id==='t-mortes') && !ehAdmin()) id='t-apl';
+  ['t-apl','t-form','t-hist','t-exp','t-usu','t-rc','t-animal','t-mapa','t-brincos','t-morte','t-mortes'].forEach(s=>$(s).classList.toggle('hidden',s!==id));
+  const nav = ['t-form','t-mapa','t-brincos','t-morte','t-mortes'].includes(id) ? 't-apl' : id==='t-animal' ? 't-rc' : id;
   if(id==='t-apl') atualizarContadorBrincos();
   if(id==='t-mapa') renderMapa();
   document.querySelectorAll('.nav button').forEach(b=> b.dataset.t===nav ? b.setAttribute('aria-current','page') : b.removeAttribute('aria-current'));
@@ -1940,12 +2169,13 @@ $('e-pdf').addEventListener('click', async ()=>{
 const fila={ chave:()=>'ronda_fila_'+(user&&user.id), ler(){ return user?LS.get(this.chave(),[]):[]; }, gravar(l){ return LS.set(this.chave(),l); } };
 function juntarPendentes(servidor, filtro){
   const ids=new Set(servidor.map(r=>String(r.id)));
-  const pend=fila.ler().filter(r=>!ids.has(String(r.id)) && filtro(r)).map(r=>({...r,pendente:true}));
+  const pend=fila.ler().filter(r=>!r._tabela && !ids.has(String(r.id)) && filtro(r)).map(r=>({...r,pendente:true}));
   return [...pend,...servidor].sort((a,b)=>(b.data+horaDe(b)).localeCompare(a.data+horaDe(a)));
 }
 let sincronizando=null, estadoCon='ok', precisaLogin=false;
 async function sincronizar(){
-  if(sincronizando) return sincronizando;
+  // se já tem um envio rodando, espera ele terminar e roda de novo (pega o que acabou de entrar na fila)
+  if(sincronizando){ const ant=await sincronizando.catch(()=>new Set()); if(!fila.ler().length) return ant; if(sincronizando) return sincronizando; }
   sincronizando=(async()=>{
     const enviados=new Set();
     if(!user || !navigator.onLine){ atualizarStatus(); return enviados; }
@@ -1959,7 +2189,8 @@ async function sincronizar(){
           if(blob) await db.uploadFoto(path,blob);
         }
         if((r.fotos_pendentes||[]).length){ fila.gravar(fila.ler().map(x=>x.id===r.id?{...x,fotos_pendentes:[]}:x)); }
-        await db.inserir(r); enviados.add(r.id);
+        if(r._tabela==='mortes') await db.inserirMorte(r); else await db.inserir(r);
+        enviados.add(r.id);
         (r.fotos||[]).forEach(path=>fotosLocal.del(path));
       }
       catch(err){
@@ -1975,7 +2206,8 @@ async function sincronizar(){
     if(enviados.size){
       if(!$('t-apl').classList.contains('hidden')) carregarHoje();
       if(!$('t-hist').classList.contains('hidden')) carregarHistorico();
-      if(l.length===0 && enviados.size>0) toast(`☁ ${enviados.size} aplicação(ões) enviada(s) para a nuvem`);
+      if(l.length===0 && enviados.size>0) toast(`☁ ${enviados.size} lançamento(s) enviado(s) para a nuvem`);
+      if(!$('t-mortes').classList.contains('hidden')) carregarMortes();
     }
     return enviados;
   })();
