@@ -57,7 +57,7 @@ window.APP_CONFIG = {
     'ZUPREVO'
   ],
 
-  // Sexo e raças do animal (aparecem para escolher)
+  // Sexo e raças (usados na importação da planilha; no app vêm sozinhos dos lotes ativos)
   SEXOS: ['Macho', 'Fêmea'],
   RACAS: ['Nelore', 'Zebuíno', 'Cruzado', 'Híbrido', 'Brangus', 'Angus', 'Brahman', 'Outra'],
 
@@ -74,7 +74,7 @@ window.APP_CONFIG = {
     ],
     'Casco': [
       { opcoes: [{ nome: 'MACROSYN', ml: 1, kg: 40 }, { nome: 'DRAXXIN', ml: 1, kg: 40 }, { nome: 'ZUPREVO', ml: 1, kg: 45 }, { nome: 'AGROVET PLUS', ml: 1, kg: 20 }], via: 'Subcutânea' },
-      { opcoes: [{ nome: 'AZIUM', fixo: 20, rotulo: '20 ml' }, { nome: 'AZIUM', fixo: 10, rotulo: '10 ml' }], via: 'Intramuscular' }
+      { opcoes: [{ nome: 'AZIUM', fixo: 20, rotulo: '20 ml' }, { nome: 'AZIUM', fixo: 10, rotulo: '10 ml' }, { nome: 'FLUMAX', ml: 2, kg: 45 }], via: 'Intramuscular' }
     ],
     'Refugo de bateia leve': [
       { opcoes: [{ nome: 'PROBACTER', gramas: true }], via: 'Oral' },
