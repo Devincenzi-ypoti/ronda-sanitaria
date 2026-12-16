@@ -115,6 +115,7 @@ textarea.inp{min-height:76px;resize:vertical}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .seg button{min-height:58px;border-radius:12px;border:2px solid #6f8791;background:#fff;font-size:19px;font-weight:800;color:var(--ink);cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}
+.seg.seg3{grid-template-columns:1fr 1fr 1fr}.seg.seg3 button{font-size:16px;min-height:52px}
 .mt-item{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px;margin-bottom:10px;cursor:pointer;color:var(--ink);font-size:16px}
 .mt-item .mini{flex:none;width:64px;height:64px;border-radius:10px;background:#e9eef0 center/cover no-repeat}
 .mt-item b{font-size:18px}.mt-item small{display:block;color:var(--muted);font-size:15px}
@@ -139,6 +140,7 @@ textarea.inp{min-height:76px;resize:vertical}
 .mp-lin{display:grid;grid-template-columns:34px repeat(5,minmax(0,1fr));gap:5px;padding:8px 0;border-bottom:2px solid var(--line)}
 .mp-lin:last-child{border-bottom:0}
 .mapa .rl{grid-row:span 2;display:grid;place-items:center;font-size:24px;font-weight:900;color:var(--ink)}
+.mapa .cl.fora{background:transparent!important;cursor:default;box-shadow:none;border:1px dashed #d5e2da}
 .mapa .cl{position:relative;border:0;border-radius:10px;min-height:66px;padding:4px 0;font:900 17px/1.05 system-ui,sans-serif;letter-spacing:-.01em;cursor:pointer;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 .mapa .cl em{font-style:normal;font-weight:800;font-size:13px;opacity:.95;white-space:nowrap;letter-spacing:-.03em}
 .mapa .r0{background:#c0392b}.mapa .r1{background:#e67e22}.mapa .r2{background:#f1c40f;color:#1d1d1d}.mapa .r3{background:#27ae60}
@@ -209,19 +211,23 @@ textarea.inp{min-height:76px;resize:vertical}
     <!-- APLICAÇÕES (tela inicial) -->
     <section id="t-apl">
       <div class="apl-topo so-admin hidden"><button type="button" class="mais" id="b-mais" aria-label="Mais opções"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/></svg><span class="bd hidden" id="b-mais-n"></span></button></div>
-      <button class="btn" id="b-nova" style="margin-top:0;margin-bottom:14px">
+      <button class="btn so-equipe" id="b-nova" style="margin-top:0;margin-bottom:14px">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         Nova aplicação
       </button>
-      <button class="btn rech" id="b-rechaco" style="margin-top:0;margin-bottom:14px">
+      <button class="btn rech so-equipe" id="b-rechaco" style="margin-top:0;margin-bottom:14px">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h11M11 7l5 5-5 5M20 5v14"/></svg>
         Rechaço de bateria
       </button>
-      <button class="btn morte-b" id="b-morte" style="margin-top:0;margin-bottom:14px">
+      <button class="btn morte-b so-admin hidden" id="b-morte" style="margin-top:0;margin-bottom:14px">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 8h10"/></svg>
         Lançar morte
       </button>
-      <button class="btn guia-b" id="b-guia" style="margin-top:0;margin-bottom:14px">
+      <button class="btn morte-b hidden" id="b-mortes-prop" style="margin-top:0;margin-bottom:14px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 8h10"/></svg>
+        Mortes registradas
+      </button>
+      <button class="btn guia-b so-equipe" id="b-guia" style="margin-top:0;margin-bottom:14px">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M4 17a3 3 0 0 1 3-3h11"/><path d="M9 8h5"/></svg>
         Guia de tratamentos
       </button>
@@ -433,7 +439,7 @@ textarea.inp{min-height:76px;resize:vertical}
       <div class="card filtros">
         <h3>Mortes registradas</h3>
         <div class="row"><div><label class="lab" for="mm-de">De</label><input class="inp" type="date" id="mm-de"></div><div><label class="lab" for="mm-ate">Até</label><input class="inp" type="date" id="mm-ate"></div></div>
-        <button class="btn sec" type="button" id="mm-xls">Baixar Excel das mortes</button>
+        <button class="btn sec so-admin" type="button" id="mm-xls">Baixar Excel das mortes</button>
       </div>
       <p class="resumo" id="mm-resumo"></p>
       <div id="mm-lista"></div>
@@ -534,6 +540,8 @@ textarea.inp{min-height:76px;resize:vertical}
     .usu .us{color:var(--muted);font-size:14px}
     .usu .tag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;margin-left:6px;background:var(--pri-soft);color:var(--pri)}
     .usu .tag.off{background:var(--acc-soft);color:var(--acc)}
+    .usu .tag.pr{background:#fff3d6;color:#8a5a00}
+    .usu .ac select{border:1.5px solid var(--line);border-radius:8px;min-height:38px;font-weight:600;font-size:13px;color:var(--pri);background:#fff;padding:0 6px}
     .usu.off .nm,.usu.off .us{opacity:.6}
     .usu .ac{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
     .usu .ac button{background:none;border:1.5px solid var(--line);border-radius:8px;padding:0 10px;min-height:38px;font-weight:600;font-size:13px;color:var(--pri);cursor:pointer}
@@ -549,7 +557,10 @@ textarea.inp{min-height:76px;resize:vertical}
           <div><label class="lab" for="u-usuario">Usuário *</label><input class="inp" id="u-usuario" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Ex.: carlos"></div>
           <div><label class="lab" for="u-pin">Senha (5 números) *</label><input class="inp pin" id="u-pin" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="12345"></div>
         </div>
-        <label class="tog" style="margin-top:8px"><input type="checkbox" id="u-admin"> Administrador (acesso a tudo)</label>
+        <span class="lab">Tipo de usuário *</span>
+        <div class="seg seg3" id="u-tipo"><button type="button" data-v="peao" aria-pressed="true">Peão</button><button type="button" data-v="proprietario" aria-pressed="false">Proprietário</button><button type="button" data-v="admin" aria-pressed="false">Admin</button></div>
+        <div id="u-dono-box" class="hidden"><label class="lab" for="u-dono">De qual proprietário são as baias? *</label><select class="inp" id="u-dono"></select>
+          <p class="hint">Ele só vê as baias, aplicações, mortes e o mapa desse proprietário. Não lança nada.</p></div>
         <button class="btn" type="submit" id="b-usu">Cadastrar usuário</button>
       </form>
       <div class="card">
@@ -580,10 +591,10 @@ textarea.inp{min-height:76px;resize:vertical}
     </section>
   </main>
 
-  <nav class="nav" aria-label="Seções">
+  <nav class="nav" id="nav" aria-label="Seções">
     <div class="in">
       <button data-t="t-apl" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>Aplicações</button>
-      <button data-t="t-hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Histórico</button>
+      <button data-t="t-hist" class="so-gestor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Histórico</button>
       <button data-t="t-rc" class="so-admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h11M11 7l5 5-5 5M20 5v14"/></svg>Rechaços</button>
       <button data-t="t-exp" class="so-admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Exportar</button>
       <button data-t="t-usu" class="so-admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5.5 6.5-5.5s5.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4 1.5 4.6 4"/></svg>Usuários</button>
@@ -752,6 +763,7 @@ const soDig = s => String(s||'').replace(/\D/g,'');
 const normId = s => String(s||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
 const diasDesde=(entrada,ate)=>{ if(!entrada) return null; const a=new Date(entrada+'T00:00:00'), b=new Date((ate||hojeISO())+'T00:00:00'); const d=Math.floor((b-a)/86400000); return d>=0?d:null; };
 function indexarAnimais(){
+  if(ehProprietario()) ANIMAIS=ANIMAIS.filter(a=>veDono(a.dono||a.fornecedor));
   porCurral=new Map();
   for(const a of ANIMAIS){
     // campos já normalizados para a busca ficar rápida mesmo com 50 mil animais
@@ -764,7 +776,7 @@ const pad2=c=>/^\d+$/.test(String(c??''))?String(Number(c)).padStart(2,'0'):Stri
 const nomeCurral=(L,c)=>`${L||''}${pad2(c)}`;
 /* ---------- lotes ativos (BovinoOS) ---------- */
 let LOTES=[], lotesPorCurral=new Map(), lotesInfo={quando:null,total:0,ok:null,msg:''};
-function indexarLotes(){ lotesPorCurral=new Map(); for(const l of LOTES){ if(!l.linha||!l.curral) continue; const k=l.linha+'-'+l.curral; const a=lotesPorCurral.get(k)||[]; a.push(l); lotesPorCurral.set(k,a); } }
+function indexarLotes(){ if(ehProprietario()) LOTES=LOTES.filter(l=>veDono(l.proprietario)); lotesPorCurral=new Map(); for(const l of LOTES){ if(!l.linha||!l.curral) continue; const k=l.linha+'-'+l.curral; const a=lotesPorCurral.get(k)||[]; a.push(l); lotesPorCurral.set(k,a); } }
 function gerarLotesDemo(){
   const donos=['Agropecuária Ypoti','Fazenda Santa Clara','Animais Próprios','J. Benítez'], out=[]; let n=300;
   for(const L of LINHAS) for(let c=1;c<=CURRAIS_POR_LINHA;c++){ if((L.charCodeAt(0)+c)%7===0) continue;
@@ -958,7 +970,7 @@ const db = {
   async listar({de, ate, linha='', cancelados=true, tipo=''}){
     if(DEMO){
       if(!navigator.onLine) throw new Error('Failed to fetch');
-      return demoDados.filter(r=>(!de||r.data>=de)&&(!ate||r.data<=ate)&&(cancelados||!r.cancelado)&&(!linha||r.linha===linha)&&(!tipo||(r.tipo||'aplicacao')===tipo))
+      return demoDados.filter(r=>veDono(r.dono)&&(!de||r.data>=de)&&(!ate||r.data<=ate)&&(cancelados||!r.cancelado)&&(!linha||r.linha===linha)&&(!tipo||(r.tipo||'aplicacao')===tipo))
         .sort((a,b)=>horaDe(b).localeCompare(horaDe(a)));
     }
     const todos=[]; const passo=1000;
@@ -992,7 +1004,7 @@ const db = {
     const {error}=await sb.from('mortes').insert(dados); if(error) throw error;
   },
   async listarMortes({de,ate}){
-    if(DEMO){ if(!navigator.onLine) throw new Error('Failed to fetch'); return demoMortes.filter(r=>(!de||r.data>=de)&&(!ate||r.data<=ate)); }
+    if(DEMO){ if(!navigator.onLine) throw new Error('Failed to fetch'); return demoMortes.filter(r=>veDono(r.fornecedor)&&(!de||r.data>=de)&&(!ate||r.data<=ate)); }
     let q=sb.from('mortes').select('*').order('data',{ascending:false}).order('lancado_em',{ascending:false}).limit(5000);
     if(de) q=q.gte('data',de); if(ate) q=q.lte('data',ate);
     const {data,error}=await q; if(error) throw error; return data;
@@ -1072,6 +1084,23 @@ const pinValido = p => /^[0-9]{5}$/.test(p);
 let perfil = null; // {usuario, nome, admin, ativo}
 const nomeUsuario = () => perfil?.nome || '';
 const ehAdmin = () => !!perfil?.admin;
+const ehProprietario = () => !!perfil?.proprietario && !perfil?.admin;
+const ehPeao = () => !!perfil && !perfil.admin && !perfil.proprietario;
+// mesma regra do banco (private.chave_dono): ignora acentos, pontos e "S.A." / "E.A.S." / "LTDA" no final
+function chaveDono(t){ let v=' '+String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim()+' ';
+  v=v.replace(/ (S A E C A|SAECA|S A|SA|E A S|EAS|LTDA|S R L|SRL) $/,' '); return v.trim(); }
+const veDono = t => { if(!ehProprietario()) return true; const m=chaveDono(perfil.proprietario_nome); return !!m && chaveDono(t).includes(m); };
+function aplicarPerfilUI(){
+  const adm=ehAdmin(), prop=ehProprietario(), peao=ehPeao();
+  document.querySelectorAll('.so-admin').forEach(el=>el.classList.toggle('hidden',!adm));
+  document.querySelectorAll('.so-equipe').forEach(el=>el.classList.toggle('hidden',prop));      // lançar: administrador e peão
+  document.querySelectorAll('.so-gestor').forEach(el=>el.classList.toggle('hidden',peao));      // ver histórico: administrador e proprietário
+  document.querySelectorAll('.so-prop').forEach(el=>el.classList.toggle('hidden',!prop));
+  $('nav').classList.toggle('hidden',peao);                                                      // peão: só a tela de aplicações
+  document.body.classList.toggle('sem-nav',peao);
+}
+const tipoDe = x => x.admin?'admin':(x.proprietario?'proprietario':'peao');
+const NOME_TIPO={peao:'Peão',proprietario:'Proprietário',admin:'Admin'};
 function msgErro(e){
   const m=(e&&e.message)||String(e);
   if(/Invalid login/i.test(m)) return 'Usuário ou senha incorretos.';
@@ -1086,7 +1115,7 @@ function mostraErroLogin(m){ $('l-erro').textContent=m; $('l-erro').classList.to
 
 async function carregarPerfil(){
   if(DEMO) return;
-  const {data,error}=await sb.from('perfis').select('usuario,nome,admin,ativo,foto').eq('id',user.id).maybeSingle();
+  const {data,error}=await sb.from('perfis').select('usuario,nome,admin,proprietario,proprietario_nome,ativo,foto').eq('id',user.id).maybeSingle();
   if(error) throw error;
   if(!data) throw new Error('Usuário sem cadastro na equipe. Fale com o administrador.');
   if(!data.ativo) throw new Error('Este usuário está bloqueado. Fale com o administrador.');
@@ -1136,8 +1165,8 @@ async function entrar(){
   const n=nomeUsuario();
   $('u-nome').textContent=n;
   mostrarAvatar();
-  $('u-unidade').textContent=(CFG.NOME_UNIDADE||'Ronda Sanitária')+(ehAdmin()?' · Admin':'');
-  document.querySelectorAll('.so-admin').forEach(el=>el.classList.toggle('hidden',!ehAdmin()));
+  $('u-unidade').textContent=(CFG.NOME_UNIDADE||'Ronda Sanitária')+(ehAdmin()?' · Admin':(ehProprietario()?' · Proprietário':''));
+  aplicarPerfilUI();
   carregarSugestoes(); aba('t-apl'); atualizarStatus(); checarConexao(); carregarLotes(); carregarAnimais();
 }
 
@@ -1344,7 +1373,7 @@ $('mm-lista').addEventListener('click',async e=>{
     <dt>Sexo / raça</dt><dd>${esc([r.sexo,r.raca].filter(Boolean).join(' · ')||'—')}</dd>
     ${r.obs?`<dt>Observação</dt><dd>${esc(r.obs)}</dd>`:''}<dt>Lançado por</dt><dd>${esc(r.responsavel||'')}</dd>
     ${r.cancelado?`<dt>Cancelada</dt><dd>${esc(r.cancelado_motivo||'')} (${esc(r.cancelado_por||'')})</dd>`:''}</dl>`;
-  const acoes=(!r.cancelado&&!r.pendente)?[{v:'num',t:r.numero_animal?'Corrigir número do animal':'Digitar número do animal'},{v:'can',t:'Cancelar este lançamento',perigo:true}]:[];
+  const acoes=(ehAdmin()&&!r.cancelado&&!r.pendente)?[{v:'num',t:r.numero_animal?'Corrigir número do animal':'Digitar número do animal'},{v:'can',t:'Cancelar este lançamento',perigo:true}]:[];
   const pm=modal({titulo:'Morte',detalhes:det,sim:'Fechar',soFechar:true,acoes});
   const im=$('m-det').querySelector('img[data-visor]'); if(im) im.addEventListener('click',()=>abrirVisor(im.src));
   const esc2=await pm;
@@ -1513,15 +1542,28 @@ function renderMapa(){
     let corpo='', ocup=0, alto=0;
     for(const L of linhasG){
       let cel='';
-      for(let c=1;c<=CURRAIS_POR_LINHA;c++){ const x=celula(L,c); cont[x.cls]++; if(x.cls!=='vz') ocup++; if(x.cls==='r0') alto++; cel+=x.html; }
+      let meus=0;
+      for(let c=1;c<=CURRAIS_POR_LINHA;c++){
+        if(ehProprietario() && !lotesPorCurral.has(L+'-'+c)){ cel+='<span class="cl fora" aria-hidden="true"></span>'; continue; }
+        const x=celula(L,c); cont[x.cls]++; if(x.cls!=='vz') ocup++; if(x.cls==='r0') alto++; meus++; cel+=x.html; }
+      if(ehProprietario() && !meus) continue;
       corpo+=`<div class="mp-lin"><div class="rl">${esc(L)}</div>${cel}</div>`;
     }
+    if(!corpo) continue;
     h+=`<section class="mp-conf"><h4>${g.nome} <small>Linhas ${g.de}–${g.ate} · ${ocup} currais ocupados${alto?` · ${alto} em alto risco`:''}</small></h4>${corpo}</section>`;
   }
   $('mapa').innerHTML=h;
   $('mp-leg').innerHTML=FAIXAS.map(f=>`<div><i class="${f.c}"></i><span><b>${f.dias} dias</b> · ${cont[f.c]}<small>${f.grau} · ${f.tipo}</small></span></div>`).join('')
-    +`<div><i class="vz"></i><span><b>Vazio</b> · ${cont.vz}<small>✓ = já medicado hoje</small></span></div>`;
-  $('mp-sub').textContent = LOTES.length ? 'Toque num curral para ver o lote e lançar.' : 'Os lotes do BovinoOS ainda não chegaram neste celular.';
+    +(ehProprietario()?'':`<div><i class="vz"></i><span><b>Vazio</b> · ${cont.vz}<small>✓ = já medicado hoje</small></span></div>`);
+  $('mp-sub').textContent = LOTES.length ? (ehProprietario()?'Suas baias. Toque num curral para ver o lote.':'Toque num curral para ver o lote e lançar.') : 'Os lotes do BovinoOS ainda não chegaram neste celular.';
+}
+async function ultimasDoCurral(L,c){
+  try{
+    if(DEMO) return demoDados.filter(r=>veDono(r.dono)&&r.linha===L&&String(r.curral)===c&&!r.cancelado).sort((a,b)=>(b.data+horaDe(b)).localeCompare(a.data+horaDe(a))).slice(0,5);
+    if(!navigator.onLine) return null;
+    const {data,error}=await comTempo(sb.from('aplicacoes').select('data,motivo,tipo,medicacoes,lancado_em').eq('linha',L).eq('curral',c).eq('cancelado',false).order('data',{ascending:false}).order('lancado_em',{ascending:false}).limit(5),12000);
+    if(error) throw error; return data;
+  }catch(e){ return null; }
 }
 async function abrirCurralDoMapa(L,c){
   const rc=resumoCurral(L,String(c)), nome=nomeCurral(L,c);
@@ -1533,12 +1575,17 @@ async function abrirCurralDoMapa(L,c){
       <dt>Entrada</dt><dd>${esc((rc.entradas||[]).map(fmtISO).join(', ')||'—')}</dd>
       <dt>Dias de baia</dt><dd><b>${d==null?'—':(rc.dmin===rc.dmax?d:rc.dmin+'–'+rc.dmax)}</b>${f?` · <span class="selo" style="background:${({r0:'#c0392b',r1:'#e67e22',r2:'#f1c40f',r3:'#27ae60'})[f.c]};color:${f.c==='r2'?'#1d1d1d':'#fff'}">${esc(f.grau)}</span>`:''}</dd>
     </dl>` : '<p>Curral sem lote ativo no BovinoOS.</p>';
-  const e=await modal({titulo:`Curral ${nome}`,detalhes:det,sim:'Fechar',soFechar:true,
-    acoes:[{v:'apl',t:'Nova aplicação neste curral'},{v:'rc',t:'Rechaço de bateria neste curral'}]});
+  const pm=modal({titulo:`Curral ${nome}`,detalhes:det+'<h4 style="margin:14px 0 6px">Últimas medicações</h4><div id="mp-ult" class="hint">Carregando…</div>',sim:'Fechar',soFechar:true,
+    acoes:ehProprietario()?[]:[{v:'apl',t:'Nova aplicação neste curral'},{v:'rc',t:'Rechaço de bateria neste curral'}]});
+  ultimasDoCurral(L,String(c)).then(l=>{ const el=$('mp-ult'); if(!el) return;
+    el.innerHTML = l===null ? 'Sem conexão para buscar o histórico.' : !l.length ? 'Nenhuma medicação registrada neste curral.'
+      : l.map(r=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><b>${esc(fmtISO(r.data))}</b>${r.motivo?' · '+esc(r.motivo):''}${r.tipo==='rechaco'?' · Rechaço':''}<br>${(r.medicacoes||[]).map(m=>`${esc(m.medicacao)} <b>${esc(fmtDose(m))}</b>`).join(' · ')}</div>`).join(''); });
+  const e=await pm;
   if(e!=='apl' && e!=='rc') return;
   abrirForm(null, e==='rc'?'rechaco':'aplicacao');
   $('linha').value=L; preencherCurrais(); $('curral').value=String(c); $('curral').dispatchEvent(new Event('change'));
 }
+$('b-mortes-prop').addEventListener('click',()=>{ aba('t-mortes'); window.scrollTo(0,0); carregarMortes(); });
 $('b-mapa').addEventListener('click',()=>{ aba('t-mapa'); window.scrollTo(0,0); });
 $('b-voltar-mapa').addEventListener('click',()=>aba('t-apl'));
 $('mapa').addEventListener('click',e=>{ const b=e.target.closest('.cl[data-l]'); if(b) abrirCurralDoMapa(b.dataset.l, Number(b.dataset.c)); });
@@ -1602,7 +1649,10 @@ $('u-av').addEventListener('click',async()=>{
 /* ---------- navegação ---------- */
 function aba(id){
   if((id==='t-exp'||id==='t-usu'||id==='t-rc'||id==='t-animal') && !ehAdmin()) id='t-apl';
-  if((id==='t-brincos'||id==='t-mortes') && !ehAdmin()) id='t-apl';
+  if(id==='t-brincos' && !ehAdmin()) id='t-apl';
+  if(id==='t-morte' && !ehAdmin()) id='t-apl';                       // lançar morte: só administrador
+  if((id==='t-mortes'||id==='t-hist') && ehPeao()) id='t-apl';        // peão: só a tela de aplicações
+  if(['t-form','t-mortes','t-guia','t-morte'].includes(id) && ehProprietario()) id='t-apl';  // proprietário: só histórico de medicação e mapa das baias dele
   ['t-apl','t-form','t-hist','t-exp','t-usu','t-rc','t-animal','t-mapa','t-brincos','t-morte','t-mortes','t-guia'].forEach(s=>$(s).classList.toggle('hidden',s!==id));
   const nav = ['t-form','t-mapa','t-brincos','t-morte','t-mortes','t-guia'].includes(id) ? 't-apl' : id==='t-animal' ? 't-rc' : id;
   if(id==='t-apl') atualizarContadorBrincos();
@@ -1673,12 +1723,17 @@ $('in-an').addEventListener('change',async e=>{
 });
 
 /* ---------- usuários (administrador) ---------- */
-const demoUsuarios=[{usuario:'devincenzi',nome:'Rodrigo Devincenzi',admin:true,ativo:true},{usuario:'rafael',nome:'Rafael Duarte',admin:false,ativo:true},{usuario:'juliana',nome:'Juliana Prado',admin:false,ativo:true},{usuario:'joao',nome:'João Batista',admin:false,ativo:false}];
+const demoUsuarios=[{usuario:'devincenzi',nome:'Rodrigo Devincenzi',admin:true,ativo:true},{usuario:'rafael',nome:'Rafael Duarte',admin:false,ativo:true},{usuario:'juliana',nome:'Juliana Prado',admin:false,ativo:true},{usuario:'benitez',nome:'J. Benítez',admin:false,proprietario:true,proprietario_nome:'J. Benítez',ativo:true},{usuario:'joao',nome:'João Batista',admin:false,ativo:false}];
 const usuariosApi = {
-  async listar(){ if(DEMO) return demoUsuarios; const {data,error}=await sb.from('perfis').select('usuario,nome,admin,ativo,foto').order('nome'); if(error) throw error; return data; },
-  async criar(usuario,nome,pin,admin){
-    if(DEMO){ if(demoUsuarios.some(x=>x.usuario===usuario)) throw new Error(`Já existe o usuário "${usuario}"`); demoUsuarios.push({usuario,nome,admin,ativo:true}); return; }
-    const {error}=await sb.rpc('criar_usuario',{p_usuario:usuario,p_nome:nome,p_pin:pin,p_admin:admin}); if(error) throw error;
+  async listar(){ if(DEMO) return demoUsuarios; const {data,error}=await sb.from('perfis').select('usuario,nome,admin,proprietario,proprietario_nome,ativo,foto').order('nome'); if(error) throw error; return data; },
+  async criar(usuario,nome,pin,tipo,dono){
+    if(DEMO){ if(demoUsuarios.some(x=>x.usuario===usuario)) throw new Error(`Já existe o usuário "${usuario}"`); demoUsuarios.push({usuario,nome,admin:tipo==='admin',proprietario:tipo==='proprietario',proprietario_nome:tipo==='proprietario'?dono:null,ativo:true}); return; }
+    const {error}=await sb.rpc('criar_usuario',{p_usuario:usuario,p_nome:nome,p_pin:pin,p_admin:tipo==='admin'}); if(error) throw error;
+    if(tipo==='proprietario') await this.tipo(usuario,tipo,dono);
+  },
+  async tipo(usuario,tipo,dono=null){
+    if(DEMO){ const x=demoUsuarios.find(y=>y.usuario===usuario); x.admin=tipo==='admin'; x.proprietario=tipo==='proprietario'; x.proprietario_nome=tipo==='proprietario'?dono:null; return; }
+    const {error}=await sb.rpc('definir_tipo',{p_usuario:usuario,p_tipo:tipo,p_dono:tipo==='proprietario'?dono:null}); if(error) throw error;
   },
   async trocarPin(usuario,pin){ if(DEMO) return; const {error}=await sb.rpc('redefinir_pin',{p_usuario:usuario,p_pin:pin}); if(error) throw error; },
   async ativo(usuario,ativo){
@@ -1693,8 +1748,8 @@ async function carregarUsuarios(){
     cacheUsu=await usuariosApi.listar();
     $('u-lista').innerHTML=cacheUsu.map(x=>`<div class="usu${x.ativo?'':' off'}">
       <div class="av2"${x.foto?` data-foto="${esc(x.foto)}"`:''}>${esc((x.nome.trim()[0]||'?').toUpperCase())}</div>
-      <div><div class="nm">${esc(x.nome)}${x.admin?'<span class="tag">Admin</span>':''}${x.ativo?'':'<span class="tag off">Bloqueado</span>'}</div><div class="us">${esc(x.usuario)}</div></div>
-      <div class="ac">${x.usuario===perfil.usuario?'':`<button data-a="pin" data-u="${esc(x.usuario)}">Nova senha</button><button data-a="${x.ativo?'bloq':'desbloq'}" data-u="${esc(x.usuario)}" class="${x.ativo?'rm':''}">${x.ativo?'Bloquear':'Desbloquear'}</button>`}</div>
+      <div><div class="nm">${esc(x.nome)}${x.admin?'<span class="tag">Admin</span>':x.proprietario?`<span class="tag pr">Proprietário${x.proprietario_nome?' · '+esc(x.proprietario_nome):''}</span>`:'<span class="tag" style="background:#eef2f3;color:#4b5d64">Peão</span>'}${x.ativo?'':'<span class="tag off">Bloqueado</span>'}</div><div class="us">${esc(x.usuario)}</div></div>
+      <div class="ac">${x.usuario===perfil.usuario?'':`<select data-tipo="${esc(x.usuario)}" aria-label="Tipo de ${esc(x.nome)}">${['peao','proprietario','admin'].map(t=>`<option value="${t}"${tipoDe(x)===t?' selected':''}>${NOME_TIPO[t]}</option>`).join('')}</select><button data-a="pin" data-u="${esc(x.usuario)}">Nova senha</button><button data-a="${x.ativo?'bloq':'desbloq'}" data-u="${esc(x.usuario)}" class="${x.ativo?'rm':''}">${x.ativo?'Bloquear':'Desbloquear'}</button>`}</div>
     </div>`).join('') || '<div class="vazio">Nenhum usuário.</div>';
     $('u-lista').querySelectorAll('.av2[data-foto]').forEach(el=>urlDaFoto(el.dataset.foto).then(u=>{ if(u) el.innerHTML=`<img src="${esc(u)}" alt="">`; }));
   }catch(err){ $('u-lista').innerHTML=`<div class="vazio">${esc(msgErro(err))}</div>`; }
@@ -1703,18 +1758,39 @@ $('u-usuario').addEventListener('input',e=>{ const c=e.target.selectionStart; e.
 $('u-nome-n').addEventListener('change',()=>{ if(!$('u-usuario').value) $('u-usuario').value=normUsuario($('u-nome-n').value.split(' ')[0]); });
 $('f-usu').addEventListener('submit', async e=>{
   e.preventDefault();
-  const nome=$('u-nome-n').value.trim(), usuario=normUsuario($('u-usuario').value), pin=$('u-pin').value, admin=$('u-admin').checked;
+  const nome=$('u-nome-n').value.trim(), usuario=normUsuario($('u-usuario').value), pin=$('u-pin').value, tipo=uTipo, dono=$('u-dono').value;
   if(nome.length<2){ toast('Preencha o nome'); $('u-nome-n').focus(); return; }
   if(!usuarioValido(usuario)){ toast('Usuário: 3 a 30 letras ou números, sem espaços'); $('u-usuario').focus(); return; }
   if(!pinValido(pin)){ toast('A senha precisa ter 5 números'); $('u-pin').focus(); return; }
+  if(tipo==='proprietario' && !dono){ toast('Escolha de qual proprietário são as baias'); $('u-dono').focus(); return; }
   const btn=$('b-usu'); btn.disabled=true;
   try{
-    await usuariosApi.criar(usuario,nome,pin,admin);
-    await modal({titulo:'Usuário cadastrado',detalhes:`<dl><dt>Nome</dt><dd>${esc(nome)}</dd><dt>Usuário</dt><dd><b>${esc(usuario)}</b></dd><dt>Senha</dt><dd><b>${esc(pin)}</b></dd></dl><p style="margin-top:12px">Passe esses dados para a pessoa. Por segurança, a senha não aparece de novo.</p>`,sim:'Pronto',soFechar:true});
-    ['u-nome-n','u-usuario','u-pin'].forEach(i=>$(i).value=''); $('u-admin').checked=false;
+    await usuariosApi.criar(usuario,nome,pin,tipo,dono);
+    await modal({titulo:'Usuário cadastrado',detalhes:`<dl><dt>Nome</dt><dd>${esc(nome)}</dd><dt>Usuário</dt><dd><b>${esc(usuario)}</b></dd><dt>Tipo</dt><dd>${esc(NOME_TIPO[tipo])}${tipo==='proprietario'?' · '+esc(dono):''}</dd><dt>Senha</dt><dd><b>${esc(pin)}</b></dd></dl><p style="margin-top:12px">Passe esses dados para a pessoa. Por segurança, a senha não aparece de novo.</p>`,sim:'Pronto',soFechar:true});
+    ['u-nome-n','u-usuario','u-pin'].forEach(i=>$(i).value=''); marcarTipo('peao');
     carregarUsuarios();
   }catch(err){ modal({titulo:'Não foi possível cadastrar',texto:msgErro(err),sim:'Entendi',soFechar:true}); }
   finally{ btn.disabled=false; }
+});
+let uTipo='peao';
+const listaDonos=()=>[...new Set(LOTES.map(l=>l.proprietario).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt'));
+const marcarTipo=v=>{ uTipo=v; $('u-tipo').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));
+  $('u-dono-box').classList.toggle('hidden',v!=='proprietario');
+  if(v==='proprietario'){ const at=$('u-dono').value; $('u-dono').innerHTML='<option value="">Escolha o proprietário…</option>'+listaDonos().map(d=>`<option>${esc(d)}</option>`).join(''); $('u-dono').value=at; } };
+$('u-tipo').addEventListener('click',e=>{ const b=e.target.closest('button[data-v]'); if(b) marcarTipo(b.dataset.v); });
+$('u-lista').addEventListener('change', async e=>{
+  const sel=e.target.closest('select[data-tipo]'); if(!sel) return;
+  const x=cacheUsu.find(y=>y.usuario===sel.dataset.tipo); if(!x) return; const antes=tipoDe(x), novo=sel.value;
+  let dono=null;
+  if(novo==='proprietario'){
+    const ds=listaDonos(); if(!ds.length){ sel.value=antes; toast('Os lotes do BovinoOS ainda não chegaram'); return; }
+    const k=await modal({titulo:`${x.nome}: proprietário de quais baias?`,texto:'Ele só vai ver as baias desse proprietário.',sim:'Cancelar',soFechar:true,acoes:ds.map((d,i)=>({v:'d'+i,t:d}))});
+    if(!k||!String(k).startsWith('d')){ sel.value=antes; return; } dono=ds[+String(k).slice(1)];
+  }
+  const ok=await modal({titulo:'Mudar tipo de usuário',texto:`${x.nome} passa de ${NOME_TIPO[antes]} para ${NOME_TIPO[novo]}${dono?' ('+dono+')':''}. Confirmar?`,sim:'Confirmar'});
+  if(!ok){ sel.value=antes; return; }
+  try{ await usuariosApi.tipo(x.usuario,novo,dono); toast('✔ Tipo alterado'); carregarUsuarios(); }
+  catch(err){ sel.value=antes; modal({titulo:'Não foi possível mudar',texto:msgErro(err),sim:'Entendi',soFechar:true}); }
 });
 $('u-lista').addEventListener('click', async e=>{
   const b=e.target.closest('button[data-a]'); if(!b) return;
@@ -1757,7 +1833,7 @@ async function carregarHoje(){
   $('a-data').textContent=`${DIAS[d.getDay()][0].toUpperCase()+DIAS[d.getDay()].slice(1)}, ${fmtISO(hojeISO())}`;
   const mostrar=(lista,aviso)=>{
     cacheHoje=juntarPendentes(lista, r=>r.data===hojeISO());
-    $('a-tabela').innerHTML = (aviso?`<p class="aviso">${esc(aviso)}</p>`:'') + (tabela(cacheHoje) || '<div class="vazio">Nenhuma aplicação hoje.<br>Toque em <b>Nova aplicação</b> para começar.</div>');
+    $('a-tabela').innerHTML = (aviso?`<p class="aviso">${esc(aviso)}</p>`:'') + (tabela(cacheHoje) || (ehProprietario()?'<div class="vazio">Nenhuma aplicação hoje nas suas baias.</div>':'<div class="vazio">Nenhuma aplicação hoje.<br>Toque em <b>Nova aplicação</b> para começar.</div>'));
     $('a-resumo').textContent=contagem(cacheHoje);
     renderMapa();
   };
@@ -1931,8 +2007,9 @@ function preencherCurrais(){
   const L=$('linha').value, atual=$('curral').value, f=feitosHoje();
   const maxC=Math.max(CURRAIS_POR_LINHA,...LOTES.filter(l=>l.linha===L).map(l=>Number(l.curral)||0));
   $('curral').innerHTML='<option value="">Curral…</option>'+(L?Array.from({length:maxC},(_,i)=>{
-    const c=String(i+1), r=f.get(L+'-'+c), ed=r&&editando&&r.id===editando.id;
-    return `<option value="${c}">${esc(nomeCurral(L,c))}${r&&!ed?'  ✓ hoje':''}</option>`; }).join(''):'');
+    const c=String(i+1), r=f.get(L+'-'+c), ed=r&&editando&&r.id===editando.id, rc=resumoCurral(L,c);
+    const st=rc&&rc.n?` · ${rc.n} cab.`:(LOTES.length||ANIMAIS.length?' · vazio':'');
+    return `<option value="${c}">${esc(nomeCurral(L,c))}${st}${r&&!ed?'  ✓ hoje':''}</option>`; }).join(''):'');
   $('curral').disabled=!L;
   if(atual && L) $('curral').value=atual;
   avisoCurral();
@@ -1947,6 +2024,9 @@ function avisoCurral(){
         <div class="ci-l"><small>Lote</small><b>${esc(rc.lotes.join(', ')||'—')}</b></div>
         <div class="ci-g"><div><small>Entrada</small><b>${esc((rc.entradas||[]).map(fmtISO).join(', ')||'—')}</b></div>
           <div><small>Dias de baia</small><b>${rc.dmin===null?'—':rc.dmin===rc.dmax?rc.dmin:rc.dmin+'–'+rc.dmax}</b></div></div>
+        <div class="ci-g"><div><small>Animais</small><b>${rc.n?rc.n+' cab.':'—'}</b></div>
+          <div><small>Sexo</small><b>${esc((rc.sexos||[]).join(' / ')||'—')}</b></div></div>
+        ${(rc.racas||[]).length?`<div class="ci-l"><small>Raça</small><b>${esc(rc.racas.join(' / '))}</b></div>`:''}
       </div>`
     : `<div class="cinfo vazio">Curral ${esc(nomeCurral(L,c))} sem lote ativo no BovinoOS.</div>`) : '';
   $('cur-aviso').innerHTML = r ? `<div class="ja">O curral ${esc(nomeCurral(L,c))} já recebeu aplicação hoje às ${fmtHora(horaDe(r))}: ${esc((r.medicacoes||[]).map(m=>m.medicacao).join(', '))}.</div>` : '';
@@ -2508,7 +2588,7 @@ async function iniciar(){
       if(!respondeu) return; // sinal fraco: continua com o que tem, envia quando der
       if(!sessao || sessao.user.id!==salvo.id){ precisaLogin=true; atualizarStatus(); return; }
       user=sessao.user;
-      try{ await comTempo(carregarPerfil(),10000); $('u-nome').textContent=nomeUsuario(); mostrarAvatar(); document.querySelectorAll('.so-admin').forEach(el=>el.classList.toggle('hidden',!ehAdmin())); }
+      try{ await comTempo(carregarPerfil(),10000); $('u-nome').textContent=nomeUsuario(); mostrarAvatar(); aplicarPerfilUI(); }
       catch(err){ if(!ehErroRede(err)){ await sb.auth.signOut({scope:'local'}).catch(()=>{}); LS.del('ronda_sessao'); user=null; mostrarLogin(); mostraErroLogin(msgErro(err)); } }
     })();
     return;
