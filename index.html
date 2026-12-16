@@ -146,6 +146,9 @@ textarea.inp{min-height:76px;resize:vertical}
 .gf-kp b{display:block;font-size:26px;line-height:1.2}
 .gf-dn{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .gf-lg div{font-size:14px;display:flex;align-items:center;gap:7px;margin:4px 0}.gf-lg i{width:12px;height:12px;border-radius:3px;flex:none}
+.gf-tb{width:100%;border-collapse:collapse;font-size:16px}.gf-tb th{background:#0f5132;color:#fff;text-align:left;padding:7px 10px;font-size:14px;text-transform:uppercase}
+.gf-tb th:last-child,.gf-tb td:last-child{text-align:right}.gf-tb td{padding:7px 10px;border-bottom:1px solid var(--line)}.gf-tb tr:nth-child(even) td{background:#e6f4ec;font-weight:700}
+.gf-tb tfoot td{font-weight:900;border-top:2px solid var(--ink);background:#fff!important}
 .gf-vz{padding:24px 8px;text-align:center;color:var(--muted)}
 .cm-res{margin-top:12px}.cm-res h4{margin:14px 0 6px;font-size:16px}
 .cm-res .ln{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:16px}
@@ -487,12 +490,19 @@ textarea.inp{min-height:76px;resize:vertical}
     <!-- GUIA DE TRATAMENTOS -->
     <!-- GRÁFICOS (só administrador) -->
     <section id="t-graf" class="hidden">
-      <div class="card filtros"><h3>Gráficos de mortes</h3>
+      <div class="card filtros"><h3>Gráficos</h3>
         <label class="lab" for="gf-ano" style="margin-top:6px">Ano</label><select class="inp" id="gf-ano"></select>
       </div>
       <div class="gf-kp" id="gf-kp"></div>
       <div class="card"><h3>Mortes por mês</h3><p class="hint" style="margin-top:0">total de mortes registradas no app</p><div id="gf-barras"></div></div>
       <div class="card"><h3>Causas de morte no ano</h3><p class="hint" style="margin-top:0">participação de cada causa</p><div id="gf-rosca"></div></div>
+      <div class="card"><h3>% Mortalidade por mês</h3><p class="hint" style="margin-top:0">mortes ÷ rebanho confinado</p><div id="gf-mort"></div></div>
+      <div class="card"><h3>% Morbidade por mês</h3><p class="hint" style="margin-top:0">animais medicados ÷ rebanho confinado</p><div id="gf-morb"></div></div>
+      <p class="hint" id="gf-nota" style="margin:-4px 4px 14px"></p>
+      <div class="card"><h3>Total de medicação por dia</h3>
+        <label class="lab" for="gf-mes" style="margin-top:4px">Mês</label><select class="inp" id="gf-mes"></select>
+        <div id="gf-dia" style="margin-top:10px"></div>
+        <h4 style="margin:16px 0 6px">Motivos no mês</h4><div id="gf-mot"></div></div>
     </section>
 
     <section id="t-guia" class="hidden">
@@ -1641,37 +1651,90 @@ const GF_CORES=['#10b981','#64748b','#a78bfa','#38bdf8','#f59e0b','#f472b6','#f4
 const MESES_C=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 (()=>{ const a=new Date().getFullYear(); $('gf-ano').innerHTML=[a,a-1,a-2,a-3].map(x=>`<option>${x}</option>`).join(''); })();
 $('gf-ano').addEventListener('change',()=>carregarGraficos());
+$('gf-mes').addEventListener('change',()=>desenharDias());
+const pct=v=>(Math.round(v*100)/100).toFixed(2).replace('.',',')+'%';
+// gráfico de barras genérico (SVG): rótulo em cima de cada barra
+function svgBarras(vals,labels,cor,fmt=v=>String(v),{alt=230,fonte=11}={}){
+  const W=360,H=alt,E=34,B=24,T=20, mx0=Math.max(...vals,0), passo=mx0>0?Math.pow(10,Math.floor(Math.log10(mx0))):1;
+  const max=mx0>0?Math.ceil(mx0*1.18/passo)*passo:1, n=vals.length, bw=(W-E-4)/n, y=v=>H-B-v/max*(H-B-T);
+  let g=''; for(let k=0;k<=4;k++){ const v=max*k/4; g+=`<line x1="${E}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#e3ebe6"/><text x="${E-4}" y="${y(v)+4}" text-anchor="end" font-size="9" fill="#5b6b63">${esc(fmt(v,true))}</text>`; }
+  const pad=n>20?1:3;
+  vals.forEach((v,i)=>{ const x=E+i*bw+pad, w=bw-2*pad; g+=`<rect x="${x}" y="${y(v)}" width="${w}" height="${Math.max(0,H-B-y(v))}" rx="2" fill="${cor}"/>`
+    +(v?`<text x="${x+w/2}" y="${y(v)-4}" text-anchor="middle" font-size="${fonte}" font-weight="800" fill="#14261d">${esc(fmt(v))}</text>`:'')
+    +((n>20&&i%2)?'':`<text x="${x+w/2}" y="${H-8}" text-anchor="middle" font-size="${n>20?9:10}" fill="#5b6b63">${esc(labels[i])}</text>`); });
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>`;
+}
+async function aplicacoesDoAno(de,ate){
+  if(DEMO) return demoDados.filter(r=>!r.cancelado&&r.data>=de&&r.data<=ate).map(r=>({data:r.data,motivo:r.motivo,tipo:r.tipo}));
+  const out=[]; for(let i=0;i<40;i++){
+    const {data,error}=await sb.from('aplicacoes').select('data,motivo,tipo').eq('cancelado',false).gte('data',de).lte('data',ate).order('data').range(i*1000,i*1000+999);
+    if(error) throw error; out.push(...data); if(data.length<1000) break; }
+  return out;
+}
+async function rebanhoDoAno(de,ate){
+  if(DEMO) return [];
+  try{ const {data,error}=await sb.from('rebanho_dia').select('data,cabecas').gte('data',de).lte('data',ate); if(error) throw error; return data; }catch(e){ return []; }
+}
+let gfApl=[];
 async function carregarGraficos(){
-  const ano=$('gf-ano').value; ['gf-barras','gf-rosca'].forEach(id=>$(id).innerHTML='<div class="carreg">Carregando…</div>'); $('gf-kp').innerHTML='';
-  let l;
-  try{ l=await comTempo(db.listarMortes({de:`${ano}-01-01`,ate:`${ano}-12-31`}),20000); }
-  catch(err){ const m=ehErroRede(err)?'Sem conexão. Os gráficos aparecem quando o celular conectar.':msgErro(err); ['gf-barras','gf-rosca'].forEach(id=>$(id).innerHTML=`<div class="gf-vz">${esc(m)}</div>`); return; }
-  l=l.filter(r=>!r.cancelado);
+  const ano=$('gf-ano').value, de=`${ano}-01-01`, ate=`${ano}-12-31`, alvos=['gf-barras','gf-rosca','gf-mort','gf-morb','gf-dia','gf-mot'];
+  alvos.forEach(id=>$(id).innerHTML='<div class="carreg">Carregando…</div>'); $('gf-kp').innerHTML=''; $('gf-nota').textContent='';
+  let l, apl, reb;
+  try{ [l,apl,reb]=await comTempo(Promise.all([db.listarMortes({de,ate}),aplicacoesDoAno(de,ate),rebanhoDoAno(de,ate)]),30000); }
+  catch(err){ const m=ehErroRede(err)?'Sem conexão. Os gráficos aparecem quando o celular conectar.':msgErro(err); alvos.forEach(id=>$(id).innerHTML=`<div class="gf-vz">${esc(m)}</div>`); return; }
+  l=l.filter(r=>!r.cancelado); gfApl=apl.filter(r=>r.tipo!=='rechaco');
+  const anoAtual=String(new Date().getFullYear())===ano, mesAt=new Date().getMonth(), nMeses=anoAtual?mesAt+1:12;
   const pm=Array(12).fill(0); l.forEach(r=>{ const m=+String(r.data).slice(5,7)-1; if(m>=0&&m<12) pm[m]++; });
-  const anoAtual=String(new Date().getFullYear())===ano, mesAt=new Date().getMonth();
-  const mesesCont=anoAtual?mesAt+1:12, maior=pm.indexOf(Math.max(...pm));
+  const pa=Array(12).fill(0); gfApl.forEach(r=>{ const m=+String(r.data).slice(5,7)-1; if(m>=0&&m<12) pa[m]++; });
+  // rebanho médio de cada mês (fotos diárias); mês sem foto usa o rebanho de hoje
+  const atual=LOTES.reduce((s,x)=>s+(x.cabecas||0),0), soma=Array(12).fill(0), qt=Array(12).fill(0);
+  reb.forEach(r=>{ const m=+String(r.data).slice(5,7)-1; soma[m]+=r.cabecas; qt[m]++; });
+  const rb=soma.map((v,i)=>qt[i]?v/qt[i]:atual), estim=qt.map((q,i)=>!q&&i<nMeses);
+  const meses=MESES_C.slice(0,nMeses), cut=a=>a.slice(0,nMeses);
+  const maior=pm.indexOf(Math.max(...pm));
   $('gf-kp').innerHTML=`<div><small>Mortes no ano</small><b>${l.length}</b></div>`
     +(anoAtual?`<div><small>Este mês</small><b style="color:#e11d48">${pm[mesAt]}</b></div>`:`<div><small>Pior mês</small><b style="color:#e11d48">${l.length?MESES_C[maior]:'—'}</b></div>`)
-    +`<div><small>Média / mês</small><b>${String(Math.round(l.length/mesesCont*10)/10).replace('.',',')}</b></div>`;
-  if(!l.length){ ['gf-barras','gf-rosca'].forEach(id=>$(id).innerHTML=`<div class="gf-vz">Nenhuma morte lançada em ${esc(ano)}.</div>`); return; }
-  // barras
-  const W=360,H=230,E=28,B=26,T=20, max=Math.max(10,Math.ceil(Math.max(...pm)*1.15/10)*10), bw=(W-E-4)/12, y=v=>H-B-v/max*(H-B-T);
-  let g=''; for(let k=0;k<=4;k++){ const v=Math.round(max*k/4); g+=`<line x1="${E}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#e3ebe6"/><text x="${E-4}" y="${y(v)+4}" text-anchor="end" font-size="10" fill="#5b6b63">${v}</text>`; }
-  pm.forEach((v,i)=>{ const x=E+i*bw+3, w=bw-6; g+=`<rect x="${x}" y="${y(v)}" width="${w}" height="${H-B-y(v)}" rx="2" fill="#f43f5e"/>`+(v?`<text x="${x+w/2}" y="${y(v)-4}" text-anchor="middle" font-size="11" font-weight="800" fill="#14261d">${v}</text>`:'')+`<text x="${x+w/2}" y="${H-9}" text-anchor="middle" font-size="10" fill="#5b6b63">${MESES_C[i]}</text>`; });
-  $('gf-barras').innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Mortes por mês em ${esc(ano)}">${g}</svg>`;
-  // rosca: 8 maiores causas + Outras
-  const pc={}; l.forEach(r=>{ const k=r.causa||'Não informada'; pc[k]=(pc[k]||0)+1; });
-  let it=Object.entries(pc).sort((a,b)=>b[1]-a[1]); if(it.length>9){ const resto=it.slice(8).reduce((s,x)=>s+x[1],0); it=[...it.slice(0,8),['Outras',resto]]; }
-  const tot=l.length, cx=100,cy=100,R=94,r=56; let a=-Math.PI/2, seg='';
-  const pt=(rr,an)=>[cx+rr*Math.cos(an),cy+rr*Math.sin(an)];
-  it.forEach(([n,v],i)=>{ const cor=n==='Outras'?'#334155':GF_CORES[i%GF_CORES.length]; const a2=a+v/tot*2*Math.PI;
-    if(it.length===1){ seg+=`<circle cx="${cx}" cy="${cy}" r="${(R+r)/2}" fill="none" stroke="${cor}" stroke-width="${R-r}"/>`; }
-    else { const la=a2-a>Math.PI?1:0, [x1,y1]=pt(R,a),[x2,y2]=pt(R,a2),[x3,y3]=pt(r,a2),[x4,y4]=pt(r,a);
-      seg+=`<path d="M${x1},${y1} A${R},${R} 0 ${la} 1 ${x2},${y2} L${x3},${y3} A${r},${r} 0 ${la} 0 ${x4},${y4}Z" fill="${cor}" stroke="#fff" stroke-width="2"/>`; }
-    const pc2=Math.round(v/tot*100); if(pc2>=3){ const [tx,ty]=pt((R+r)/2,(a+a2)/2); seg+=`<text x="${tx}" y="${ty+4}" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">${pc2}%</text>`; }
-    it[i].push(cor); a=a2; });
-  seg+=`<text x="${cx}" y="${cy+2}" text-anchor="middle" font-size="26" font-weight="800" fill="#14261d">${tot}</text><text x="${cx}" y="${cy+20}" text-anchor="middle" font-size="11" fill="#5b6b63">mortes</text>`;
-  $('gf-rosca').innerHTML=`<div class="gf-dn"><svg viewBox="0 0 200 200" width="190" height="190" role="img" aria-label="Causas de morte">${seg}</svg><div class="gf-lg">${it.map(([n,v,c])=>`<div><i style="background:${c}"></i>${esc(n)} <b>${v}</b></div>`).join('')}</div></div>`;
+    +`<div><small>Média / mês</small><b>${String(Math.round(l.length/nMeses*10)/10).replace('.',',')}</b></div>`
+    +`<div style="grid-column:1/-1;background:var(--pri-soft);border-color:#9fd3b6"><small>Rebanho confinado hoje · total dos lotes ativos</small><b>${atual.toLocaleString('pt-BR')} cab. <span style="font-size:16px;color:var(--muted)">em ${LOTES.length} lotes</span></b></div>`;
+  // mortes por mês + causas
+  $('gf-barras').innerHTML = l.length ? svgBarras(pm,MESES_C,'#f43f5e') : `<div class="gf-vz">Nenhuma morte lançada em ${esc(ano)}.</div>`;
+  if(!l.length) $('gf-rosca').innerHTML=`<div class="gf-vz">Nenhuma morte lançada em ${esc(ano)}.</div>`;
+  else {
+    const pc={}; l.forEach(r=>{ const k=r.causa||'Não informada'; pc[k]=(pc[k]||0)+1; });
+    let it=Object.entries(pc).sort((a,b)=>b[1]-a[1]); if(it.length>9){ const resto=it.slice(8).reduce((s,x)=>s+x[1],0); it=[...it.slice(0,8),['Outras',resto]]; }
+    const tot=l.length, cx=100,cy=100,R=94,r=56; let a=-Math.PI/2, seg='';
+    const pt=(rr,an)=>[cx+rr*Math.cos(an),cy+rr*Math.sin(an)];
+    it.forEach(([n,v],i)=>{ const cor=n==='Outras'?'#334155':GF_CORES[i%GF_CORES.length]; const a2=a+v/tot*2*Math.PI;
+      if(it.length===1){ seg+=`<circle cx="${cx}" cy="${cy}" r="${(R+r)/2}" fill="none" stroke="${cor}" stroke-width="${R-r}"/>`; }
+      else { const la=a2-a>Math.PI?1:0, [x1,y1]=pt(R,a),[x2,y2]=pt(R,a2),[x3,y3]=pt(r,a2),[x4,y4]=pt(r,a);
+        seg+=`<path d="M${x1},${y1} A${R},${R} 0 ${la} 1 ${x2},${y2} L${x3},${y3} A${r},${r} 0 ${la} 0 ${x4},${y4}Z" fill="${cor}" stroke="#fff" stroke-width="2"/>`; }
+      const p2=Math.round(v/tot*100); if(p2>=3){ const [tx,ty]=pt((R+r)/2,(a+a2)/2); seg+=`<text x="${tx}" y="${ty+4}" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">${p2}%</text>`; }
+      it[i].push(cor); a=a2; });
+    seg+=`<text x="${cx}" y="${cy+2}" text-anchor="middle" font-size="26" font-weight="800" fill="#14261d">${tot}</text><text x="${cx}" y="${cy+20}" text-anchor="middle" font-size="11" fill="#5b6b63">mortes</text>`;
+    $('gf-rosca').innerHTML=`<div class="gf-dn"><svg viewBox="0 0 200 200" width="190" height="190" role="img" aria-label="Causas de morte">${seg}</svg><div class="gf-lg">${it.map(([n,v,c])=>`<div><i style="background:${c}"></i>${esc(n)} <b>${v}</b></div>`).join('')}</div></div>`;
+  }
+  // % mortalidade e % morbidade
+  if(!atual && !reb.length){ ['gf-mort','gf-morb'].forEach(id=>$(id).innerHTML='<div class="gf-vz">Falta o tamanho do rebanho (lotes do BovinoOS).</div>'); }
+  else {
+    const fmtP=(v,eixo)=>eixo?(Math.round(v*100)/100).toFixed(2).replace('.',',')+'%':pct(v);
+    $('gf-mort').innerHTML=svgBarras(cut(pm.map((v,i)=>rb[i]?v/rb[i]*100:0)),meses,'#f59e0b',fmtP,{fonte:nMeses>9?8.5:10});
+    $('gf-morb').innerHTML=svgBarras(cut(pa.map((v,i)=>rb[i]?v/rb[i]*100:0)),meses,'#a78bfa',fmtP,{fonte:nMeses>9?8.5:10});
+    const ne=estim.filter(Boolean).length;
+    $('gf-nota').textContent = ne ? `Rebanho: ${qt.some(Boolean)?'média diária gravada pelo app; ':''}${ne===nMeses?'todos os meses':ne+' mês(es)'} ainda sem registro usam o rebanho de hoje (${atual.toLocaleString('pt-BR')} cab.), então a % desses meses é aproximada.` : 'Rebanho: média diária do mês, gravada pelo app a cada sincronização com o BovinoOS.';
+  }
+  // seletor de mês do gráfico diário
+  const mAt=$('gf-mes').value; $('gf-mes').innerHTML=MESES_C.slice(0,nMeses).map((m,i)=>`<option value="${i}">${['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'][i]}</option>`).join('');
+  $('gf-mes').value = (mAt!=='' && +mAt<nMeses) ? mAt : String(nMeses-1);
+  desenharDias();
+}
+function desenharDias(){
+  const ano=$('gf-ano').value, m=+$('gf-mes').value, mm=String(m+1).padStart(2,'0'), nd=new Date(+ano,m+1,0).getDate();
+  const doMes=gfApl.filter(r=>String(r.data).slice(0,7)===`${ano}-${mm}`);
+  const pd=Array(nd).fill(0); doMes.forEach(r=>{ const d=+String(r.data).slice(8,10)-1; if(d>=0&&d<nd) pd[d]++; });
+  $('gf-dia').innerHTML = doMes.length ? svgBarras(pd,pd.map((_,i)=>String(i+1).padStart(2,'0')),'#1f7a45',v=>String(Math.round(v)),{alt:240,fonte:8}) : '<div class="gf-vz">Nenhuma medicação neste mês.</div>';
+  const pmot={}; doMes.forEach(r=>{ const k=(r.motivo||'Sem motivo').toUpperCase(); pmot[k]=(pmot[k]||0)+1; });
+  const it=Object.entries(pmot).sort((a,b)=>b[1]-a[1]);
+  $('gf-mot').innerHTML = it.length ? `<table class="gf-tb"><thead><tr><th>Motivo</th><th>Qtde medicação</th></tr></thead><tbody>${it.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td>${doMes.length}</td></tr></tfoot></table>` : '';
 }
 $('b-mortes-prop').addEventListener('click',()=>{ aba('t-mortes'); window.scrollTo(0,0); carregarMortes(); });
 $('b-mapa').addEventListener('click',()=>{ aba('t-mapa'); window.scrollTo(0,0); });
