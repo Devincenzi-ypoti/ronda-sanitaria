@@ -601,9 +601,9 @@ textarea.inp{min-height:76px;resize:vertical}
         <button class="btn sec" type="button" id="b-lt-sinc">Atualizar lotes agora</button>
       </div>
       <div class="card">
-        <h3>Importar histórico de sanidade</h3>
-        <p class="hint">Escolha a planilha de sanidade (Excel, aba "Sanidade") para lançar no sistema as aplicações já feitas. Importar de novo a mesma planilha não duplica.</p>
-        <button class="btn sec" type="button" id="b-imp-hist">Escolher planilha de sanidade</button>
+        <h3>Importar histórico (sanidade ou mortes)</h3>
+        <p class="hint">Escolha a planilha de sanidade (aba "Sanidade") ou de mortes (aba "Morte") para lançar no sistema o que já foi feito. Importar de novo a mesma planilha não duplica.</p>
+        <button class="btn sec" type="button" id="b-imp-hist">Escolher planilha</button>
         <input type="file" id="in-imp-hist" accept=".xlsx,.xls" class="hidden">
         <p class="hint" id="imp-hist-st" style="margin-top:8px"></p>
       </div>
@@ -691,8 +691,8 @@ const AVISOS_PROTOCOLO = CFG.AVISOS_PROTOCOLO || {};
 const unidadeDe = nome => UNIDADES[nome] || 'ml';
 // mostra a dose com a unidade certa (ml, bisnaga, aplicação)
 const fmtDose = m => { const u=m.unidade||'ml'; if(u==='ml') return fmtML(m.dose_ml); const n=+m.dose_ml; const pl={bisnaga:'bisnagas','aplicação':'aplicações'}; return `${String(n).replace('.',',')} ${n>1?(pl[u]||u):u}`; };
-const CAUSAS_MORTE = CFG.CAUSAS_MORTE || ['Clostridiose','Pneumonia','Timpanismo','Acidose','Tristeza parasitária','Polioencefalomalácia','Trauma / acidente','Desconhecida'];
-const DESTINOS_MORTE = CFG.DESTINOS_MORTE || ['Enterrado','Graxaria','Queimado','Outro'];
+const CAUSAS_MORTE = CFG.CAUSAS_MORTE || ['Timpanismo','Pneumonia','Acidose','Autólise','Fratura','Tristeza parasitária','Peritonite','Abomasite','Urolitíase','Septicemia','Enterite','Clostridiose','Polioencefalomalácia','Intoxicação','Enroscado no cocho','Acidental','Inconclusivo','Desconhecido'];
+const DESTINOS_MORTE = CFG.DESTINOS_MORTE || ['Enterrado','Consumo','Graxaria','Queimado','Outro'];
 const RACAS = CFG.RACAS || ['Nelore','Zebuíno','Cruzado','Híbrido','Brangus','Angus','Brahman','Outra'];
 const SEXOS = CFG.SEXOS || ['Macho','Fêmea'];
 const LINHAS = (CFG.LINHAS && CFG.LINHAS.length) ? CFG.LINHAS : 'ABCDEFGHIJKLMNOP'.split('');
@@ -1251,6 +1251,47 @@ function curralPlan(v){ let s=limpa(v).toUpperCase().replace(/^0(?=\s*-)/,'O');
   let m=s.match(/^([A-P])\s*-?\s*0*(\d{1,2})$/); if(m) return [m[1],String(+m[2])];
   if(s==='PASTO') return ['PASTO','PASTO']; if(s.startsWith('PF')) return ['PASTO',s]; if(/^[A-P]$/.test(s)) return [s,'S/N']; return [null,null]; }
 function respPlan(v){ const s=limpa(v); if(!s) return null; const t=s.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()); return t==='Isaia'?'Isaias':t; }
+// ---- planilha de MORTES (aba "Morte") ----
+const CAUSA_PLAN={NEUMONIA:'Pneumonia',PNEUMONIA:'Pneumonia',AUTLISE:'Autólise',AUTOLISE:'Autólise',INCONCLUSO:'Inconclusivo',INCONCLUSIVO:'Inconclusivo',DESCONHECIDO:'Desconhecido',DESCONHECIDA:'Desconhecido',
+  'TRISTEZA PARACITARIA':'Tristeza parasitária','TRISTEZA PARASITARIA':'Tristeza parasitária',EMTERITE:'Enterite',ENTERITE:'Enterite',POLIOCEFALOMALACIA:'Polioencefalomalácia',POLIOENCEFALOMALACIA:'Polioencefalomalácia',
+  'RETENCION URINARIA':'Retenção urinária','MUERTE SUBITA':'Morte súbita',INTOXICACION:'Intoxicação',ALEJADO:'Aleijado',UROLITIASE:'Urolitíase',ABOMASITE:'Abomasite',PERITONITE:'Peritonite',
+  SEPTICEMIA:'Septicemia',CLOSTRIDIOSE:'Clostridiose',ACIDOSE:'Acidose',FRATURA:'Fratura',TIMPANISMO:'Timpanismo',ACIDENTAL:'Acidental',HEMORRAGIA:'Hemorragia',NEFRITE:'Nefrite',CISTITE:'Cistite',
+  PIELONEFRITE:'Pielonefrite','NEFRITE BACTERIANA':'Nefrite bacteriana'};
+function causaPlan(v){ const u=tiraAcento(limpa(v).toUpperCase()); if(!u) return null;
+  if(u.startsWith('ENROSCADO')) return 'Enroscado no cocho'; if(u.startsWith('INTOXICA')) return 'Intoxicação';
+  if(CAUSA_PLAN[u]) return CAUSA_PLAN[u]; const t=limpa(v); return t.charAt(0).toUpperCase()+t.slice(1).toLowerCase(); }
+// fornecedor da planilha -> mesmo nome dos lotes ativos do BovinoOS (assim o proprietário enxerga as mortes dele)
+const FORN_PLAN={'RURAL BIONERGIA':'Rural Bioenergia S.A.','RURAL BIONERGIA S.A.':'Rural Bioenergia S.A.','RURAL BIOENERGIA':'Rural Bioenergia S.A.','BAHIA RICA':'BAHIA RICA S.A','BAHIA RICA S.A.':'BAHIA RICA S.A',
+  'FRIGOMERC':'Frigomerc S.A.','FRIGOMERC S.A':'Frigomerc S.A.','CHACOBRAS':'Chacobrás S.A.','CHACOBRAS S.A.':'Chacobrás S.A.','CAMPO MORUMBI':'CAMPOS MORUMBI S. A.','LA CONSTANCIA E.A.S.':'La Constancia E.A.S.',
+  'ANA BEATRIZ':'ANA BEATRIZ MOLLER','FRABRIS':'FABRIS','RUBENS':'RUBENS SAAB ROVEDO','FRANCISCA':'FRANCISCA VALERIA COSTA','LA CELESTINA S.A.':'GANADERA CELESTINA S.A.'};
+function lerPlanilhaMortes(wb){
+  const nome=wb.SheetNames.find(n=>/^mort/i.test(tiraAcento(n))); if(!nome) return null;
+  const linhas=XLSX.utils.sheet_to_json(wb.Sheets[nome],{header:1,raw:true,defval:null});
+  const cab=(linhas[0]||[]).map(h=>tiraAcento(limpa(h).toUpperCase()));
+  const col=nomes=>cab.findIndex(h=>nomes.some(n=>h===n||h.startsWith(n)));
+  const C={data:col(['DATA DA MORTE']),num:col(['NUMERO DO ANIMAL']),lote:col(['LOTE']),cur:col(['CURRAL']),local:col(['LOCAL']),dest:col(['DESTINO']),ent:col(['DATA ENTRADA']),
+    sexo:col(['SEXO']),raca:col(['RACA']),forn:col(['FORNECEDOR','PROPRIETARIO']),causa:col(['CAUSA']),nec:col(['NECROPSIA']),obs:col(['OBS'])};
+  if(C.data<0||C.causa<0) throw new Error('Na aba "'+nome+'" não encontrei as colunas DATA DA MORTE e CAUSA DA MORTE.');
+  const vazio=v=>['','-','SEM ID','NONE'].includes(limpa(v).toUpperCase());
+  const lista=[], pulos=[], vistos=new Map();
+  linhas.slice(1).forEach((r,i)=>{ const n=i+2; if(!r||r.every(c=>c===null||limpa(c)==='')) return;
+    const data=dataPlan(r[C.data]), causa=causaPlan(r[C.causa]);
+    if(!data||!causa){ pulos.push(n); return; }
+    const cm=limpa(r[C.cur]).toUpperCase().match(/^([A-P])\s*-?\s*0*(\d{1,2})/), L=cm?cm[1]:null, c=cm?String(+cm[2]):null;
+    let num=vazio(r[C.num])?null:limpa(r[C.num]).toUpperCase();
+    let lote=C.lote>=0&&!vazio(r[C.lote])?limpa(r[C.lote]).toUpperCase().replace(/^LOTE\s+/,''):null;
+    let loc=C.local>=0&&!vazio(r[C.local])?limpa(r[C.local]).toUpperCase():null; const lm=loc&&loc.match(/^([A-P])\s*-?\s*0*(\d{1,2})$/); if(lm) loc=lm[1]+String(+lm[2]).padStart(2,'0');
+    const dest=C.dest>=0&&!vazio(r[C.dest])?({COSUMO:'Consumo',CONSUMO:'Consumo',ENTERRADO:'Enterrado'}[limpa(r[C.dest]).toUpperCase()]||limpa(r[C.dest])):null;
+    const ent=C.ent>=0?dataPlan(r[C.ent]):null, dias=ent?Math.round((Date.parse(data)-Date.parse(ent))/864e5):null;
+    const sx={MACHO:'Macho',HEMBRA:'Fêmea',FEMEA:'Fêmea'}[tiraAcento(limpa(r[C.sexo]).toUpperCase())]||null;
+    const rcU=tiraAcento(limpa(r[C.raca]).toUpperCase()); const rc=RACAS.find(x=>tiraAcento(x.toUpperCase())===rcU)||null;
+    let fo=vazio(r[C.forn])?null:limpa(r[C.forn]); if(fo){ const u=fo.toUpperCase(); fo=FORN_PLAN[u]||Object.values(FORN_PLAN).find(v=>v.toUpperCase()===u)||fo; }
+    const nec=C.nec>=0?({SIM:true,NAO:false}[tiraAcento(limpa(r[C.nec]).toUpperCase())]??null):null;
+    const base=`${data}|${num||'sem-numero'}|${L||'x'}-${c||'x'}|${causa}`, k=(vistos.get(base)||0)+1; vistos.set(base,k);
+    lista.push({chave:'MORTES|'+base+(num?'':'|'+k),data,numero_animal:num,lote,linha:L,curral:c,local_morte:loc,destino:dest,data_entrada:ent,dias:(dias!=null&&dias>=0)?dias:null,sexo:sx,raca:rc,fornecedor:fo,causa,necropsia:nec,obs:C.obs>=0&&!vazio(r[C.obs])?limpa(r[C.obs]):null});
+  });
+  return {lista,pulos,aba:nome};
+}
 function lerPlanilhaSanidade(wb){
   const nome=wb.SheetNames.find(n=>/sanidade/i.test(n))||wb.SheetNames[0];
   const linhas=XLSX.utils.sheet_to_json(wb.Sheets[nome],{header:1,raw:true,defval:null});
@@ -1294,6 +1335,8 @@ $('in-imp-hist').addEventListener('change',async e=>{
   try{
     await carregarScript('lib/xlsx.full.min.js');
     const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+    const mt=lerPlanilhaMortes(wb);
+    if(mt && !wb.SheetNames.some(n=>/sanidade/i.test(n))) return await importarMortesPlanilha(mt,st);
     const {lista,pulos,aba}=lerPlanilhaSanidade(wb);
     if(!lista.length){ st.textContent='Nenhuma aplicação encontrada na planilha.'; return; }
     const datas=lista.map(a=>a.data).sort(), nMed=lista.reduce((s,a)=>s+a.medicacoes.length,0);
@@ -1312,6 +1355,17 @@ $('in-imp-hist').addEventListener('change',async e=>{
   }catch(err){ st.textContent=''; modal({titulo:'Não foi possível importar',texto:msgErro(err),sim:'Entendi',soFechar:true}); }
 });
 
+async function importarMortesPlanilha({lista,pulos,aba},st){
+  if(!lista.length){ st.textContent='Nenhuma morte encontrada na planilha.'; return; }
+  const datas=lista.map(a=>a.data).sort();
+  const ok=await modal({titulo:'Importar mortes?',texto:`Aba "${aba}": ${lista.length.toLocaleString('pt-BR')} mortes, de ${fmtISO(datas[0])} a ${fmtISO(datas[datas.length-1])}.${pulos.length?` ${pulos.length} linha(s) sem data ou causa ficam de fora (linhas ${pulos.slice(0,8).join(', ')}${pulos.length>8?'…':''}).`:''} Se alguma já foi importada antes, ela não é repetida.`,sim:'Importar',nao:'Cancelar'});
+  if(!ok){ st.textContent=''; return; }
+  if(DEMO){ st.textContent=`Modo demonstração: ${lista.length} mortes seriam importadas.`; return; }
+  let novas=0;
+  for(let i=0;i<lista.length;i+=400){ const {data,error}=await sb.rpc('importar_mortes',{p_linhas:lista.slice(i,i+400)}); if(error) throw error; novas+=data||0; st.textContent=`Importando… ${Math.min(i+400,lista.length)} de ${lista.length}`; }
+  st.textContent=`✔ Pronto: ${novas.toLocaleString('pt-BR')} mortes novas lançadas${lista.length-novas?` (${(lista.length-novas).toLocaleString('pt-BR')} já estavam no sistema)`:''}.`;
+  toast('✔ Mortes importadas');
+}
 /* ---------- mortes ---------- */
 let mtFoto=null, mtSexo='Macho', mtNecropsia=null;
 const opts=(lista,ph)=>(ph?`<option value="">${esc(ph)}</option>`:'')+lista.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
