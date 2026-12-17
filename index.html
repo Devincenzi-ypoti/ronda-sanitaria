@@ -453,6 +453,8 @@ textarea.inp{min-height:76px;resize:vertical}
       <div class="card filtros">
         <h3>Mortes registradas</h3>
         <div class="row"><div><label class="lab" for="mm-de">De</label><input class="inp" type="date" id="mm-de"></div><div><label class="lab" for="mm-ate">Até</label><input class="inp" type="date" id="mm-ate"></div></div>
+        <label class="lab" for="mm-prop">Proprietário</label><select class="inp" id="mm-prop"><option value="">Todos os proprietários</option></select>
+        <label class="lab" for="mm-causa">Doença / causa</label><select class="inp" id="mm-causa"><option value="">Todas as causas</option></select>
         <button class="btn sec so-admin" type="button" id="mm-xls">Baixar Excel das mortes</button>
       </div>
       <p class="resumo" id="mm-resumo"></p>
@@ -492,6 +494,8 @@ textarea.inp{min-height:76px;resize:vertical}
     <section id="t-graf" class="hidden">
       <div class="card filtros"><h3>Gráficos</h3>
         <label class="lab" for="gf-ano" style="margin-top:6px">Ano</label><select class="inp" id="gf-ano"></select>
+        <label class="lab" for="gf-prop">Proprietário (mortes e mortalidade)</label><select class="inp" id="gf-prop"><option value="">Todos os proprietários</option></select>
+        <label class="lab" for="gf-causa">Doença / causa da morte</label><select class="inp" id="gf-causa"><option value="">Todas as causas</option></select>
       </div>
       <div class="gf-kp" id="gf-kp"></div>
       <div class="card"><h3>Mortes por mês</h3><p class="hint" style="margin-top:0">total de mortes registradas no app</p><div id="gf-barras"></div></div>
@@ -1445,16 +1449,29 @@ async function carregarMortes(){
   catch(err){ $('mm-lista').innerHTML=`<div class="vazio">${esc(ehErroRede(err)?'Sem conexão. A lista de mortes aparece quando o celular conectar.':msgErro(err))}</div>`; return; }
   const pend=fila.ler().filter(r=>r._tabela==='mortes').map(r=>({...r,pendente:true}));
   cacheMortes=[...pend.filter(p=>!cacheMortes.some(x=>x.id===p.id)),...cacheMortes];
-  const ativas=cacheMortes.filter(r=>!r.cancelado);
-  $('mm-resumo').textContent=`${ativas.length} morte(s) no período`;
-  $('mm-lista').innerHTML=cacheMortes.map((r,i)=>`<button type="button" class="mt-item${r.cancelado?' can':''}" data-i="${i}"><span class="mini" data-foto="${esc((r.fotos||[])[0]||'')}"></span>
+  encherFiltro('mm-prop',cacheMortes.map(r=>r.fornecedor),'Todos os proprietários');
+  encherFiltro('mm-causa',cacheMortes.map(r=>r.causa),'Todas as causas');
+  desenharMortes();
+}
+// filtros gerais (proprietário e doença) — valem para a lista e para o Excel
+function encherFiltro(id,valores,todos){ const el=$(id), at=el.value, vs=[...new Set(valores.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt'));
+  if(at && !vs.includes(at)) vs.unshift(at);
+  el.innerHTML=`<option value="">${esc(todos)}</option>`+vs.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join(''); el.value=at; }
+const passaFiltroMorte=(r,prop,causa)=>(!prop||r.fornecedor===prop)&&(!causa||r.causa===causa);
+function mortesFiltradas(){ return cacheMortes.filter(r=>passaFiltroMorte(r,$('mm-prop').value,$('mm-causa').value)); }
+function desenharMortes(){
+  const prop=$('mm-prop').value, causa=$('mm-causa').value;
+  const ativas=mortesFiltradas().filter(r=>!r.cancelado);
+  $('mm-resumo').textContent=`${ativas.length} morte(s) no período${prop||causa?' com os filtros':''}`;
+  $('mm-lista').innerHTML=cacheMortes.map((r,i)=>!passaFiltroMorte(r,prop,causa)?'':`<button type="button" class="mt-item${r.cancelado?' can':''}" data-i="${i}"><span class="mini" data-foto="${esc((r.fotos||[])[0]||'')}"></span>
     <span><b>${esc(fmtISO(r.data))} · ${esc(nomeCurral(r.linha,r.curral))}</b>${r.numero_animal?` · nº ${esc(r.numero_animal)}`:' <span class="selo sb">Sem número</span>'}
     <small>${esc(r.causa||'')} · ${esc(r.destino||'')}${r.necropsia?' · necropsia':''}</small>
     <small>${esc([r.lote?'Lote '+r.lote:'',r.fornecedor||''].filter(Boolean).join(' · '))}</small>
-    <small>${esc(r.responsavel||'')}${r.pendente?' · ⏱ aguardando envio':''}${r.cancelado?' · CANCELADA':''}</small></span></button>`).join('') || '<div class="vazio">Nenhuma morte no período.</div>';
+    <small>${esc(r.responsavel||'')}${r.pendente?' · ⏱ aguardando envio':''}${r.cancelado?' · CANCELADA':''}</small></span></button>`).join('') || `<div class="vazio">Nenhuma morte no período${prop||causa?' com esses filtros':''}.</div>`;
   $('mm-lista').querySelectorAll('.mini[data-foto]').forEach(el=>{ if(el.dataset.foto) urlDaFoto(el.dataset.foto).then(u=>{ if(u) el.style.backgroundImage=`url("${u}")`; }); });
 }
 ['mm-de','mm-ate'].forEach(id=>$(id).addEventListener('change',carregarMortes));
+['mm-prop','mm-causa'].forEach(id=>$(id).addEventListener('change',desenharMortes));
 $('b-voltar-mortes').addEventListener('click',()=>aba('t-apl'));
 $('mm-lista').addEventListener('click',async e=>{
   const b=e.target.closest('.mt-item'); if(!b) return; const r=cacheMortes[+b.dataset.i]; if(!r) return;
@@ -1483,7 +1500,7 @@ $('mm-xls').addEventListener('click',async()=>{
   try{
     await carregarScript('lib/xlsx.full.min.js');
     const cab=['DATA DA MORTE','NÚMERO DO ANIMAL','LOTE','CURRAL DE ORIGEM','LOCAL DA MORTE','DESTINO','DATA ENTRADA','SEXO','RAÇA','FORNECEDOR','CAUSA DA MORTE','NECROPSIA','DIAS DE BAIA','OBSERVAÇÃO','LANÇADO POR'];
-    const linhasM=cacheMortes.filter(r=>!r.cancelado&&!r.pendente).map(r=>[fmtISO(r.data),r.numero_animal||'',r.lote?'LOTE '+r.lote:'',`${r.linha}-${pad2(r.curral)}`,(r.local_morte||'').replace(/^([A-Z])0?(\d+)$/,(m,a,n)=>`${a}-${String(n).padStart(2,'0')}`),
+    const linhasM=mortesFiltradas().filter(r=>!r.cancelado&&!r.pendente).map(r=>[fmtISO(r.data),r.numero_animal||'',r.lote?'LOTE '+r.lote:'',`${r.linha}-${pad2(r.curral)}`,(r.local_morte||'').replace(/^([A-Z])0?(\d+)$/,(m,a,n)=>`${a}-${String(n).padStart(2,'0')}`),
       (r.destino||'').toUpperCase(),r.data_entrada?fmtISO(r.data_entrada):'',(r.sexo||'').toUpperCase(),(r.raca||'').toUpperCase(),(r.fornecedor||'').toUpperCase(),(r.causa||'').toUpperCase(),r.necropsia?'SIM':'NÃO',r.dias??'',r.obs||'',r.responsavel||'']);
     const ws=XLSX.utils.aoa_to_sheet([cab,...linhasM]);
     ws['!cols']=[13,16,14,16,15,12,13,8,10,24,22,11,12,30,20].map(w=>({wch:w}));
@@ -1705,6 +1722,7 @@ const GF_CORES=['#10b981','#64748b','#a78bfa','#38bdf8','#f59e0b','#f472b6','#f4
 const MESES_C=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 (()=>{ const a=new Date().getFullYear(); $('gf-ano').innerHTML=[a,a-1,a-2,a-3].map(x=>`<option>${x}</option>`).join(''); })();
 $('gf-ano').addEventListener('change',()=>carregarGraficos());
+['gf-prop','gf-causa'].forEach(id=>$(id).addEventListener('change',()=>desenharGraficos()));
 $('gf-mes').addEventListener('change',()=>desenharDias());
 const pct=v=>(Math.round(v*100)/100).toFixed(2).replace('.',',')+'%';
 // gráfico de barras genérico (SVG): rótulo em cima de cada barra
@@ -1729,30 +1747,49 @@ async function rebanhoDoAno(de,ate){
   if(DEMO) return [];
   try{ const {data,error}=await sb.from('rebanho_dia').select('data,cabecas').gte('data',de).lte('data',ate); if(error) throw error; return data; }catch(e){ return []; }
 }
-let gfApl=[];
+let gfApl=[], gfMortes=[], gfReb=[];
 async function carregarGraficos(){
   const ano=$('gf-ano').value, de=`${ano}-01-01`, ate=`${ano}-12-31`, alvos=['gf-barras','gf-rosca','gf-mort','gf-morb','gf-dia','gf-mot'];
   alvos.forEach(id=>$(id).innerHTML='<div class="carreg">Carregando…</div>'); $('gf-kp').innerHTML=''; $('gf-nota').textContent='';
   let l, apl, reb;
   try{ [l,apl,reb]=await comTempo(Promise.all([db.listarMortes({de,ate}),aplicacoesDoAno(de,ate),rebanhoDoAno(de,ate)]),30000); }
   catch(err){ const m=ehErroRede(err)?'Sem conexão. Os gráficos aparecem quando o celular conectar.':msgErro(err); alvos.forEach(id=>$(id).innerHTML=`<div class="gf-vz">${esc(m)}</div>`); return; }
-  l=l.filter(r=>!r.cancelado); gfApl=apl.filter(r=>r.tipo!=='rechaco');
+  gfMortes=l.filter(r=>!r.cancelado); gfApl=apl.filter(r=>r.tipo!=='rechaco'); gfReb=reb;
+  encherFiltro('gf-prop',gfMortes.map(r=>r.fornecedor),'Todos os proprietários');
+  encherFiltro('gf-causa',gfMortes.map(r=>r.causa),'Todas as causas');
+  desenharGraficos();
+  // seletor de mês do gráfico diário
+  const nM=String(new Date().getFullYear())===ano?new Date().getMonth()+1:12, mAt=$('gf-mes').value;
+  $('gf-mes').innerHTML=MESES_C.slice(0,nM).map((m,i)=>`<option value="${i}">${['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'][i]}</option>`).join('');
+  $('gf-mes').value = (mAt!=='' && +mAt<nM) ? mAt : String(nM-1);
+  desenharDias();
+}
+function desenharGraficos(){
+  const ano=$('gf-ano').value, prop=$('gf-prop').value, causa=$('gf-causa').value, reb=gfReb;
+  const l=gfMortes.filter(r=>passaFiltroMorte(r,prop,causa));
+  const filtro=[prop,causa].filter(Boolean).join(' · ');
   const anoAtual=String(new Date().getFullYear())===ano, mesAt=new Date().getMonth(), nMeses=anoAtual?mesAt+1:12;
   const pm=Array(12).fill(0); l.forEach(r=>{ const m=+String(r.data).slice(5,7)-1; if(m>=0&&m<12) pm[m]++; });
   const pa=Array(12).fill(0); gfApl.forEach(r=>{ const m=+String(r.data).slice(5,7)-1; if(m>=0&&m<12) pa[m]++; });
   // rebanho médio de cada mês (fotos diárias); mês sem foto usa o rebanho de hoje
-  const atual=LOTES.reduce((s,x)=>s+(x.cabecas||0),0), soma=Array(12).fill(0), qt=Array(12).fill(0);
+  const somaCab=ls=>ls.reduce((s,x)=>s+(x.cabecas||0),0), atualTotal=somaCab(LOTES);
+  const lotesProp=prop?LOTES.filter(x=>{ const a=chaveDono(x.proprietario), b=chaveDono(prop); return a&&b&&(a.includes(b)||b.includes(a)); }):LOTES;
+  const atual=somaCab(lotesProp), soma=Array(12).fill(0), qt=Array(12).fill(0);
   reb.forEach(r=>{ const m=+String(r.data).slice(5,7)-1; soma[m]+=r.cabecas; qt[m]++; });
-  const rb=soma.map((v,i)=>qt[i]?v/qt[i]:atual), estim=qt.map((q,i)=>!q&&i<nMeses);
+  const rbTot=soma.map((v,i)=>qt[i]?v/qt[i]:atualTotal), estim=qt.map((q,i)=>!q&&i<nMeses);
+  // com proprietário escolhido: o rebanho dele é a parte dele no rebanho total (proporção de hoje)
+  const rb=prop?rbTot.map(v=>atualTotal?v*atual/atualTotal:0):rbTot;
   const meses=MESES_C.slice(0,nMeses), cut=a=>a.slice(0,nMeses);
   const maior=pm.indexOf(Math.max(...pm));
   $('gf-kp').innerHTML=`<div><small>Mortes no ano</small><b>${l.length}</b></div>`
     +(anoAtual?`<div><small>Este mês</small><b style="color:#e11d48">${pm[mesAt]}</b></div>`:`<div><small>Pior mês</small><b style="color:#e11d48">${l.length?MESES_C[maior]:'—'}</b></div>`)
     +`<div><small>Média / mês</small><b>${String(Math.round(l.length/nMeses*10)/10).replace('.',',')}</b></div>`
-    +`<div style="grid-column:1/-1;background:var(--pri-soft);border-color:#9fd3b6"><small>Rebanho confinado hoje · total dos lotes ativos</small><b>${atual.toLocaleString('pt-BR')} cab. <span style="font-size:16px;color:var(--muted)">em ${LOTES.length} lotes</span></b></div>`;
+    +`<div style="grid-column:1/-1;background:var(--pri-soft);border-color:#9fd3b6"><small>Rebanho confinado hoje · ${prop?esc(prop):'total dos lotes ativos'}</small><b>${atual.toLocaleString('pt-BR')} cab. <span style="font-size:16px;color:var(--muted)">em ${lotesProp.length} lotes</span></b></div>`
+    +(filtro?`<div style="grid-column:1/-1;background:#fff3d6;border-color:#f0c36b"><small>Filtro ativo</small><b style="font-size:17px">${esc(filtro)}</b></div>`:'');
   // mortes por mês + causas
-  $('gf-barras').innerHTML = l.length ? svgBarras(pm,MESES_C,'#f43f5e') : `<div class="gf-vz">Nenhuma morte lançada em ${esc(ano)}.</div>`;
-  if(!l.length) $('gf-rosca').innerHTML=`<div class="gf-vz">Nenhuma morte lançada em ${esc(ano)}.</div>`;
+  const semM=`<div class="gf-vz">Nenhuma morte em ${esc(ano)}${filtro?' com esses filtros':''}.</div>`;
+  $('gf-barras').innerHTML = l.length ? svgBarras(pm,MESES_C,'#f43f5e') : semM;
+  if(!l.length) $('gf-rosca').innerHTML=semM;
   else {
     const pc={}; l.forEach(r=>{ const k=r.causa||'Não informada'; pc[k]=(pc[k]||0)+1; });
     let it=Object.entries(pc).sort((a,b)=>b[1]-a[1]); if(it.length>9){ const resto=it.slice(8).reduce((s,x)=>s+x[1],0); it=[...it.slice(0,8),['Outras',resto]]; }
@@ -1771,15 +1808,11 @@ async function carregarGraficos(){
   if(!atual && !reb.length){ ['gf-mort','gf-morb'].forEach(id=>$(id).innerHTML='<div class="gf-vz">Falta o tamanho do rebanho (lotes do BovinoOS).</div>'); }
   else {
     const fmtP=(v,eixo)=>eixo?(Math.round(v*100)/100).toFixed(2).replace('.',',')+'%':pct(v);
-    $('gf-mort').innerHTML=svgBarras(cut(pm.map((v,i)=>rb[i]?v/rb[i]*100:0)),meses,'#f59e0b',fmtP,{fonte:nMeses>9?8.5:10});
-    $('gf-morb').innerHTML=svgBarras(cut(pa.map((v,i)=>rb[i]?v/rb[i]*100:0)),meses,'#a78bfa',fmtP,{fonte:nMeses>9?8.5:10});
+    $('gf-mort').innerHTML=(prop&&!atual)?`<div class="gf-vz">${esc(prop)} não tem lotes ativos hoje, então não dá para calcular a % de mortalidade.</div>`:svgBarras(cut(pm.map((v,i)=>rb[i]?v/rb[i]*100:0)),meses,'#f59e0b',fmtP,{fonte:nMeses>9?8.5:10});
+    $('gf-morb').innerHTML=svgBarras(cut(pa.map((v,i)=>rbTot[i]?v/rbTot[i]*100:0)),meses,'#a78bfa',fmtP,{fonte:nMeses>9?8.5:10});
     const ne=estim.filter(Boolean).length;
-    $('gf-nota').textContent = ne ? `Rebanho: ${qt.some(Boolean)?'média diária gravada pelo app; ':''}${ne===nMeses?'todos os meses':ne+' mês(es)'} ainda sem registro usam o rebanho de hoje (${atual.toLocaleString('pt-BR')} cab.), então a % desses meses é aproximada.` : 'Rebanho: média diária do mês, gravada pelo app a cada sincronização com o BovinoOS.';
+    $('gf-nota').textContent = ne ? `Rebanho: ${qt.some(Boolean)?'média diária gravada pelo app; ':''}${ne===nMeses?'todos os meses':ne+' mês(es)'} ainda sem registro usam o rebanho de hoje (${atualTotal.toLocaleString('pt-BR')} cab.), então a % desses meses é aproximada.`+(prop?` Mortalidade de ${prop}: sobre as ${atual.toLocaleString('pt-BR')} cab. dele hoje.`:'') : 'Rebanho: média diária do mês, gravada pelo app a cada sincronização com o BovinoOS.'+(prop?` Mortalidade de ${prop}: proporcional às cab. dele hoje.`:'');
   }
-  // seletor de mês do gráfico diário
-  const mAt=$('gf-mes').value; $('gf-mes').innerHTML=MESES_C.slice(0,nMeses).map((m,i)=>`<option value="${i}">${['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'][i]}</option>`).join('');
-  $('gf-mes').value = (mAt!=='' && +mAt<nMeses) ? mAt : String(nMeses-1);
-  desenharDias();
 }
 function desenharDias(){
   const ano=$('gf-ano').value, m=+$('gf-mes').value, mm=String(m+1).padStart(2,'0'), nd=new Date(+ano,m+1,0).getDate();
