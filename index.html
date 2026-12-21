@@ -120,6 +120,9 @@ textarea.inp{min-height:76px;resize:vertical}
 .mt-item .mini{flex:none;width:64px;height:64px;border-radius:10px;background:#e9eef0 center/cover no-repeat}
 .mt-item b{font-size:18px}.mt-item small{display:block;color:var(--muted);font-size:15px}
 .mt-item.can{opacity:.5}
+.btn.lanc{background:#fff;border:2.5px solid currentColor;box-shadow:none}
+#b-nova.lanc{color:#1f7a45}#b-rechaco.lanc{color:#b45309}#b-morte.lanc{color:#374151}
+.btn.lanc:active{background:#f4f7f5}
 .btn.guia-b{background:#fff;color:#1e3a8a;border:2.5px solid #1e3a8a}
 .gu-card{background:#fff;border:2px solid var(--line);border-radius:16px;margin-bottom:12px;overflow:hidden}
 .gu-card h4{margin:0;padding:12px 14px;background:#14532d;color:#fff;font-size:20px;display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -155,11 +158,11 @@ textarea.inp{min-height:76px;resize:vertical}
 .cm-big{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.cm-big div{background:var(--pri-soft);border-radius:12px;padding:8px 10px}
 .cm-big small{display:block;font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase}.cm-big b{font-size:24px}
 .mapa .cl.fora{background:transparent!important;cursor:default;box-shadow:none;border:1px dashed #d5e2da}
-.mapa .cl{position:relative;border:1.5px solid #e3e9e6;border-left-width:6px;border-radius:10px;min-height:62px;padding:4px 0;font:800 16px/1.05 system-ui,sans-serif;letter-spacing:-.01em;cursor:pointer;color:#14261d;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
-.mapa .cl em{font-style:normal;font-weight:700;font-size:12.5px;color:#5b6b63;white-space:nowrap;letter-spacing:-.03em}
-.mapa .r0{border-left-color:#c0392b;background:#fdf1ef}.mapa .r1{border-left-color:#e67e22;background:#fef6ee}.mapa .r2{border-left-color:#e2b400;background:#fffbea}.mapa .r3{border-left-color:#27ae60;background:#f0f9f3}
-.mapa .vz{background:#fff;color:#a7b4ba;border:1.5px dashed #d5dee2;font-weight:600}
-.mapa .cl .ok{position:absolute;top:3px;right:5px;font-size:12px;line-height:1;color:#1f7a45}
+.mapa .cl{position:relative;border:0;border-radius:10px;min-height:66px;padding:4px 0;font:900 17px/1.05 system-ui,sans-serif;letter-spacing:-.01em;cursor:pointer;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.mapa .cl em{font-style:normal;font-weight:800;font-size:13px;opacity:.95;white-space:nowrap;letter-spacing:-.03em}
+.mapa .r0{background:#c0392b}.mapa .r1{background:#e67e22}.mapa .r2{background:#f1c40f;color:#1d1d1d}.mapa .r3{background:#27ae60}
+.mapa .vz{background:#fff;color:#8a9aa1;border:2px solid #cfd9de;font-weight:700}
+.mapa .cl .ok{position:absolute;top:3px;right:5px;font-size:14px;line-height:1}
 .mapa .cl .mt{position:absolute;top:3px;left:4px;font-size:11px;font-weight:900;line-height:1;background:#1d1d1d;color:#fff;border-radius:8px;padding:2px 5px}
 .cm-big.mort div{background:#fde7eb}.cm-big.mort b{color:#be123c}
 .mp-leg{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:12px;font-size:14px}
@@ -227,15 +230,15 @@ textarea.inp{min-height:76px;resize:vertical}
     <!-- APLICAÇÕES (tela inicial) -->
     <section id="t-apl">
       <div class="apl-topo so-admin hidden"><button type="button" class="mais" id="b-mais" aria-label="Mais opções"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/></svg><span class="bd hidden" id="b-mais-n"></span></button></div>
-      <button class="btn so-equipe" id="b-nova" style="margin-top:0;margin-bottom:14px">
+      <button class="btn lanc so-equipe" id="b-nova" style="margin-top:0;margin-bottom:14px">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         Nova aplicação
       </button>
-      <button class="btn rech so-equipe" id="b-rechaco" style="margin-top:0;margin-bottom:14px">
+      <button class="btn lanc so-equipe" id="b-rechaco" style="margin-top:0;margin-bottom:14px">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h11M11 7l5 5-5 5M20 5v14"/></svg>
         Rechaço de bateria
       </button>
-      <button class="btn morte-b so-admin hidden" id="b-morte" style="margin-top:0;margin-bottom:14px">
+      <button class="btn lanc so-admin hidden" id="b-morte" style="margin-top:0;margin-bottom:14px">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 8h10"/></svg>
         Lançar morte
       </button>
