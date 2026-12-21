@@ -155,11 +155,11 @@ textarea.inp{min-height:76px;resize:vertical}
 .cm-big{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.cm-big div{background:var(--pri-soft);border-radius:12px;padding:8px 10px}
 .cm-big small{display:block;font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase}.cm-big b{font-size:24px}
 .mapa .cl.fora{background:transparent!important;cursor:default;box-shadow:none;border:1px dashed #d5e2da}
-.mapa .cl{position:relative;border:0;border-radius:10px;min-height:66px;padding:4px 0;font:900 17px/1.05 system-ui,sans-serif;letter-spacing:-.01em;cursor:pointer;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
-.mapa .cl em{font-style:normal;font-weight:800;font-size:13px;opacity:.95;white-space:nowrap;letter-spacing:-.03em}
-.mapa .r0{background:#c0392b}.mapa .r1{background:#e67e22}.mapa .r2{background:#f1c40f;color:#1d1d1d}.mapa .r3{background:#27ae60}
-.mapa .vz{background:#fff;color:#8a9aa1;border:2px solid #cfd9de;font-weight:700}
-.mapa .cl .ok{position:absolute;top:3px;right:5px;font-size:14px;line-height:1}
+.mapa .cl{position:relative;border:1.5px solid #e3e9e6;border-left-width:6px;border-radius:10px;min-height:62px;padding:4px 0;font:800 16px/1.05 system-ui,sans-serif;letter-spacing:-.01em;cursor:pointer;color:#14261d;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.mapa .cl em{font-style:normal;font-weight:700;font-size:12.5px;color:#5b6b63;white-space:nowrap;letter-spacing:-.03em}
+.mapa .r0{border-left-color:#c0392b;background:#fdf1ef}.mapa .r1{border-left-color:#e67e22;background:#fef6ee}.mapa .r2{border-left-color:#e2b400;background:#fffbea}.mapa .r3{border-left-color:#27ae60;background:#f0f9f3}
+.mapa .vz{background:#fff;color:#a7b4ba;border:1.5px dashed #d5dee2;font-weight:600}
+.mapa .cl .ok{position:absolute;top:3px;right:5px;font-size:12px;line-height:1;color:#1f7a45}
 .mapa .cl .mt{position:absolute;top:3px;left:4px;font-size:11px;font-weight:900;line-height:1;background:#1d1d1d;color:#fff;border-radius:8px;padding:2px 5px}
 .cm-big.mort div{background:#fde7eb}.cm-big.mort b{color:#be123c}
 .mp-leg{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:12px;font-size:14px}
@@ -1016,7 +1016,7 @@ const demoMortes=(()=>{ // demonstração: mortes fictícias do ano para os grá
   const sorteio=[]; causas.forEach(([c,p])=>{ for(let i=0;i<p;i++) sorteio.push(c); });
   let n=0; for(let m=0;m<=mesAt;m++) for(let i=0;i<por[m];i++){ n++; const dia=1+(i*7)%(m===mesAt?Math.max(1,new Date().getDate()):27);
     out.push({id:'dm'+n,data:`${ano}-${String(m+1).padStart(2,'0')}-${String(dia).padStart(2,'0')}`,linha:'ABCDEF'[n%6],curral:String(1+n%10),causa:sorteio[(n*37)%sorteio.length],destino:'Vala',necropsia:n%4===0,
-      fornecedor:['Agropecuária Ypoti','Fazenda Santa Clara','Animais Próprios','J. Benítez'][n%4],numero_animal:n%3?String(2000+n):null,responsavel:'Juliana Prado',fotos:[],cancelado:false,lancado_em:new Date().toISOString()}); }
+      fornecedor:['Agropecuária Ypoti','Fazenda Santa Clara','Animais Próprios','J. Benítez'][n%4],numero_animal:n%3?String(2000+n):null,origem_chave:'MORTES|demo|'+n,responsavel:'Juliana Prado',fotos:[],cancelado:false,lancado_em:new Date().toISOString()}); }
   return out;
 })();
 /* ---------- camada de dados ---------- */
@@ -1069,21 +1069,21 @@ const db = {
     const {error}=await sb.from('mortes').update(campos).eq('id',id); if(error) throw error;
   },
   async mortesSemNumero(){
-    if(DEMO){ if(!navigator.onLine) throw new Error('Failed to fetch'); return demoMortes.filter(r=>!r.cancelado&&!r.numero_animal); }
-    const {data,error}=await sb.from('mortes').select('*').is('numero_animal',null).eq('cancelado',false).order('data').limit(500);
+    if(DEMO){ if(!navigator.onLine) throw new Error('Failed to fetch'); return demoMortes.filter(r=>!r.cancelado&&!r.numero_animal&&!r.origem_chave); }
+    const {data,error}=await sb.from('mortes').select('*').is('numero_animal',null).is('origem_chave',null).eq('cancelado',false).order('data').limit(500);
     if(error) throw error; return data;
   },
   // lançamentos que ainda não têm brinco conferido (mais antigos primeiro)
   async pendentesBrinco(){
     if(DEMO){ if(!navigator.onLine) throw new Error('Failed to fetch'); return demoDados.filter(r=>!r.cancelado&&!r.brinco_conferido_em).sort((a,b)=>horaDe(a).localeCompare(horaDe(b))); }
-    const {data,error}=await sb.from('aplicacoes').select('*').is('brinco_conferido_em',null).eq('cancelado',false).order('data').order('lancado_em').limit(500);
+    const {data,error}=await sb.from('aplicacoes').select('*').is('brinco_conferido_em',null).is('origem_chave',null).eq('cancelado',false).order('data').order('lancado_em').limit(500);
     if(error) throw error; return data;
   },
   async contarPendentesBrinco(){
-    if(DEMO) return demoDados.filter(r=>!r.cancelado&&!r.brinco_conferido_em).length + demoMortes.filter(r=>!r.cancelado&&!r.numero_animal).length;
+    if(DEMO) return demoDados.filter(r=>!r.cancelado&&!r.brinco_conferido_em).length + demoMortes.filter(r=>!r.cancelado&&!r.numero_animal&&!r.origem_chave).length;
     const [a,m]=await Promise.all([
-      sb.from('aplicacoes').select('id',{count:'exact',head:true}).is('brinco_conferido_em',null).eq('cancelado',false),
-      sb.from('mortes').select('id',{count:'exact',head:true}).is('numero_animal',null).eq('cancelado',false)]);
+      sb.from('aplicacoes').select('id',{count:'exact',head:true}).is('brinco_conferido_em',null).is('origem_chave',null).eq('cancelado',false),
+      sb.from('mortes').select('id',{count:'exact',head:true}).is('numero_animal',null).is('origem_chave',null).eq('cancelado',false)]);
     if(a.error) throw a.error; return (a.count||0)+(m.error?0:(m.count||0));
   },
   async conferirBrinco(id,{brinco,caravana,animal_id}){
@@ -1656,7 +1656,7 @@ function renderMapa(){
     const dias=lt.map(l=>l.data_entrada?diasDesde(l.data_entrada,hoje):l.dias).filter(x=>x!=null);
     const d=dias.length?Math.min(...dias):null;   // lote mais novo manda (maior risco)
     const f=d==null?null:faixaDe(d), cls=f?f.c:'vz';
-    return {cls, html:`<button type="button" class="cl ${cls}" data-l="${esc(L)}" data-c="${c}" aria-label="Curral ${esc(nomeCurral(L,c))}${f?`, ${d} dias, ${f.grau}`:', vazio'}">${esc(nomeCurral(L,c))}${f?`<em>${d} dias</em>`:''}${feitos.has(L+'-'+c)?'<span class="ok">✓</span>':''}${mortosNoCurral(L,c).length?`<span class="mt" title="Mortos">✝${mortosNoCurral(L,c).length}</span>`:''}</button>`};
+    return {cls, html:`<button type="button" class="cl ${cls}" data-l="${esc(L)}" data-c="${c}" aria-label="Curral ${esc(nomeCurral(L,c))}${f?`, ${d} dias, ${f.grau}`:', vazio'}">${esc(nomeCurral(L,c))}${f?`<em>${d} dias</em>`:''}${feitos.has(L+'-'+c)?'<span class="ok">✓</span>':''}</button>`};
   };
   const grupos=[{nome:'Confinamento 1',de:'A',ate:'F'},{nome:'Confinamento 2',de:'G',ate:'P'}];
   let h='';
