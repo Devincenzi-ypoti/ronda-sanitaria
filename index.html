@@ -160,6 +160,8 @@ textarea.inp{min-height:76px;resize:vertical}
 .mapa .r0{background:#c0392b}.mapa .r1{background:#e67e22}.mapa .r2{background:#f1c40f;color:#1d1d1d}.mapa .r3{background:#27ae60}
 .mapa .vz{background:#fff;color:#8a9aa1;border:2px solid #cfd9de;font-weight:700}
 .mapa .cl .ok{position:absolute;top:3px;right:5px;font-size:14px;line-height:1}
+.mapa .cl .mt{position:absolute;top:3px;left:4px;font-size:11px;font-weight:900;line-height:1;background:#1d1d1d;color:#fff;border-radius:8px;padding:2px 5px}
+.cm-big.mort div{background:#fde7eb}.cm-big.mort b{color:#be123c}
 .mp-leg{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:12px;font-size:14px}
 .mp-leg div{display:flex;align-items:center;gap:8px;line-height:1.2}
 .mp-leg i{flex:none;width:22px;height:22px;border-radius:6px}
@@ -645,6 +647,10 @@ textarea.inp{min-height:76px;resize:vertical}
 .mbox{width:100%;max-width:440px;background:var(--card);border-radius:18px;padding:22px;animation:sobe .2s ease-out;max-height:90dvh;overflow:auto}
 @keyframes sobe{from{transform:translateY(20px);opacity:0}}
 .mbox h3{margin:0 0 6px;font-size:20px}
+.mtop{position:sticky;top:-22px;z-index:2;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;background:var(--card);margin:-22px -22px 6px;padding:14px 12px 8px 22px;border-bottom:1px solid transparent}
+.mtop h3{margin:8px 0 0}
+#m-x{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:#eef2f0;color:var(--ink);font-size:24px;font-weight:800;line-height:1;cursor:pointer;display:grid;place-items:center}
+#m-x:active{background:#dfe7e2}
 .mbox p{margin:0;color:var(--muted)}
 .mbox dl{margin:12px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;font-size:15px}
 .mbox dt{color:var(--muted);font-weight:600}
@@ -659,7 +665,7 @@ textarea.inp{min-height:76px;resize:vertical}
 </style>
 <div class="modal hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="m-tit">
   <form class="mbox" id="m-form">
-    <h3 id="m-tit"></h3>
+    <div class="mtop"><h3 id="m-tit"></h3><button type="button" id="m-x" aria-label="Fechar">✕</button></div>
     <p id="m-txt"></p>
     <div id="m-det"></div>
     <div id="m-acoes" class="macoes"></div>
@@ -780,11 +786,14 @@ function modal({titulo, texto='', detalhes='', campo=null, sim='OK', nao='Voltar
     $('m-sim').textContent=sim; $('m-sim').classList.toggle('perigo',perigo);
     $('m-nao').textContent=nao; $('m-nao').classList.toggle('hidden',soFechar);
     $('m-form').querySelector('.mbtns').style.gridTemplateColumns = soFechar ? '1fr' : '1fr 1fr';
+    $('m-form').querySelector('.mbtns').classList.toggle('hidden',soFechar && sim==='Fechar');   // só fechar: o ✕ lá em cima fecha
+    $('m-form').scrollTop=0;
     $('modal').classList.remove('hidden');
-    setTimeout(()=> (campo?$('m-inp'):$('m-sim')).focus(), 50);
-    const fechar = v => { $('modal').classList.add('hidden'); $('m-form').onsubmit=null; $('m-nao').onclick=null; $('m-acoes').onclick=null; resolve(v); };
+    setTimeout(()=> (campo?$('m-inp'):soFechar?$('m-x'):$('m-sim')).focus(), 50);
+    const fechar = v => { $('modal').classList.add('hidden'); $('m-form').onsubmit=null; $('m-nao').onclick=null; $('m-x').onclick=null; $('m-acoes').onclick=null; resolve(v); };
     $('m-form').onsubmit = e => { e.preventDefault(); const v = campo ? $('m-inp').value.trim() : true; if(campo && obrigatorio && !v){ $('m-inp').focus(); return; } fechar(v); };
     $('m-nao').onclick = () => fechar(null);
+    $('m-x').onclick = () => fechar(null);
   });
 }
 
@@ -1005,7 +1014,7 @@ const demoMortes=(()=>{ // demonstração: mortes fictícias do ano para os grá
   const out=[], ano=new Date().getFullYear(), mesAt=new Date().getMonth(), por=[12,9,15,20,62,41,39,68,34,29,22,47];
   const causas=[['Timpanismo',25],['Desconhecido',17],['Inconclusivo',17],['Pneumonia',9],['Acidose',7],['Autólise',6],['Fratura',4],['Tristeza parasitária',3],['Polioencefalomalácia',6],['Intoxicação',6]];
   const sorteio=[]; causas.forEach(([c,p])=>{ for(let i=0;i<p;i++) sorteio.push(c); });
-  let n=0; for(let m=0;m<=mesAt;m++) for(let i=0;i<por[m];i++){ n++; const dia=1+(i*7)%27;
+  let n=0; for(let m=0;m<=mesAt;m++) for(let i=0;i<por[m];i++){ n++; const dia=1+(i*7)%(m===mesAt?Math.max(1,new Date().getDate()):27);
     out.push({id:'dm'+n,data:`${ano}-${String(m+1).padStart(2,'0')}-${String(dia).padStart(2,'0')}`,linha:'ABCDEF'[n%6],curral:String(1+n%10),causa:sorteio[(n*37)%sorteio.length],destino:'Vala',necropsia:n%4===0,
       fornecedor:['Agropecuária Ypoti','Fazenda Santa Clara','Animais Próprios','J. Benítez'][n%4],numero_animal:n%3?String(2000+n):null,responsavel:'Juliana Prado',fotos:[],cancelado:false,lancado_em:new Date().toISOString()}); }
   return out;
@@ -1433,7 +1442,7 @@ $('f-morte').addEventListener('submit',async e=>{
       data_entrada:ent, dias:ent?diasDesde(ent,ref):null, causa, necropsia:mtNecropsia==='sim', destino:$('mt-destino').value, sexo:mtSexo, raca:$('mt-raca').value,
       numero_animal:$('mt-numero').value.trim().toUpperCase()||null, obs:$('mt-obs').value.trim()||null,
       fotos:path?[path]:[], fotos_pendentes:path?[path]:[], responsavel:nomeUsuario(), lancado_em:new Date().toISOString(), criado_por:user.id};
-    fila.gravar([...fila.ler(),r]);
+    fila.gravar([...fila.ler(),r]); mortosMapaEm=0;
     const enviado=await sincronizar();
     toast(enviado.has(id)?'✔ Morte salva na nuvem':'✔ Morte salva no celular · será enviada ao conectar');
     aba('t-apl'); atualizarContadorBrincos();
@@ -1637,6 +1646,7 @@ const FAIXAS=[
 const faixaDe=d=>FAIXAS.find(f=>d<=f.max);
 function renderMapa(){
   if(!$('mapa')) return;
+  carregarMortosMapa();
   const hoje=hojeISO();
   $('mp-tit').textContent=`Mapa de Risco Sanitário — ${fmtISO(hoje)}`;
   const feitos=new Set((cacheHoje||[]).filter(r=>!r.cancelado).map(r=>r.linha+'-'+r.curral));
@@ -1646,7 +1656,7 @@ function renderMapa(){
     const dias=lt.map(l=>l.data_entrada?diasDesde(l.data_entrada,hoje):l.dias).filter(x=>x!=null);
     const d=dias.length?Math.min(...dias):null;   // lote mais novo manda (maior risco)
     const f=d==null?null:faixaDe(d), cls=f?f.c:'vz';
-    return {cls, html:`<button type="button" class="cl ${cls}" data-l="${esc(L)}" data-c="${c}" aria-label="Curral ${esc(nomeCurral(L,c))}${f?`, ${d} dias, ${f.grau}`:', vazio'}">${esc(nomeCurral(L,c))}${f?`<em>${d} dias</em>`:''}${feitos.has(L+'-'+c)?'<span class="ok">✓</span>':''}</button>`};
+    return {cls, html:`<button type="button" class="cl ${cls}" data-l="${esc(L)}" data-c="${c}" aria-label="Curral ${esc(nomeCurral(L,c))}${f?`, ${d} dias, ${f.grau}`:', vazio'}">${esc(nomeCurral(L,c))}${f?`<em>${d} dias</em>`:''}${feitos.has(L+'-'+c)?'<span class="ok">✓</span>':''}${mortosNoCurral(L,c).length?`<span class="mt" title="Mortos">✝${mortosNoCurral(L,c).length}</span>`:''}</button>`};
   };
   const grupos=[{nome:'Confinamento 1',de:'A',ate:'F'},{nome:'Confinamento 2',de:'G',ate:'P'}];
   let h='';
@@ -1669,6 +1679,42 @@ function renderMapa(){
   $('mp-leg').innerHTML=FAIXAS.map(f=>`<div><i class="${f.c}"></i><span><b>${f.dias} dias</b> · ${cont[f.c]}<small>${f.grau} · ${f.tipo}</small></span></div>`).join('')
     +(ehProprietario()?'':`<div><i class="vz"></i><span><b>Vazio</b> · ${cont.vz}<small>✓ = já medicado hoje</small></span></div>`);
   $('mp-sub').textContent = LOTES.length ? (ehProprietario()?'Suas baias. Toque num curral para ver o lote.':'Toque num curral para ver o lote e lançar.') : 'Os lotes do BovinoOS ainda não chegaram neste celular.';
+}
+// mortos de cada curral desde a entrada do lote atual (administrador e proprietário)
+let mortosMapa=null, mortosMapaEm=0, mortosMapaCarregando=false;
+const entradaDoCurral=(L,c)=>{ const es=(lotesPorCurral.get(L+'-'+c)||[]).map(l=>l.data_entrada).filter(Boolean).sort(); return es[0]||null; };
+function mortosNoCurral(L,c){
+  if(!mortosMapa || !(ehAdmin()||ehProprietario())) return [];
+  const desde=entradaDoCurral(L,c); if(!desde) return [];
+  return mortosMapa.filter(m=>m.linha===L && String(m.curral)===String(c) && m.data>=desde);
+}
+async function carregarMortosMapa(){
+  if(!(ehAdmin()||ehProprietario()) || mortosMapaCarregando || (mortosMapa && Date.now()-mortosMapaEm<5*60e3)) return;
+  const es=LOTES.map(l=>l.data_entrada).filter(Boolean).sort(); if(!es.length) return;
+  const limite=hojeISO(new Date(Date.now()-400*864e5)), desde=es[0]>limite?es[0]:limite;
+  mortosMapaCarregando=true;
+  try{
+    let l;
+    if(DEMO) l=demoMortes.filter(r=>veDono(r.fornecedor)&&!r.cancelado&&r.data>=desde);
+    else { if(!navigator.onLine) return;
+      const {data,error}=await comTempo(sb.from('mortes').select('id,data,linha,curral,causa,numero_animal').eq('cancelado',false).gte('data',desde).limit(10000),15000);
+      if(error) throw error; l=data; }
+    l=[...l, ...fila.ler().filter(r=>r._tabela==='mortes'&&!r.cancelado&&r.data>=desde&&!l.some(x=>x.id===r.id))];
+    mortosMapa=l; mortosMapaEm=Date.now();
+    if(!$('t-mapa').classList.contains('hidden')){ mortosMapaCarregando=false; renderMapa(); }
+  }catch(e){ /* sem conexão: o mapa fica sem os mortos */ }
+  finally{ mortosMapaCarregando=false; }
+}
+function htmlMortos(L,c){
+  if(!mortosMapa) return '<p class="hint">Sem conexão para buscar os mortos.</p>';
+  const desde=entradaDoCurral(L,c), l=mortosNoCurral(L,c);
+  if(!desde) return '';
+  if(!l.length) return `<div class="cm-res"><h4>Mortos</h4><p class="hint" style="margin:0">Nenhum animal morto desde a entrada do lote (${esc(fmtISO(desde))}).</p></div>`;
+  const pc={}; l.forEach(m=>{ const k=m.causa||'Não informada'; pc[k]=(pc[k]||0)+1; });
+  const ult=l.slice().sort((a,b)=>b.data.localeCompare(a.data))[0];
+  return `<div class="cm-res"><h4>Mortos</h4><p class="hint" style="margin:0">desde a entrada do lote (${esc(fmtISO(desde))})</p>
+    <div class="cm-big mort"><div><small>Animais mortos</small><b>${l.length}</b></div><div><small>Última morte</small><b style="font-size:19px">${esc(fmtISO(ult.data))}</b></div></div>
+    ${Object.entries(pc).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<div class="ln"><span>${esc(k)}</span><b>${n} ${n>1?'mortos':'morto'}</b></div>`).join('')}</div>`;
 }
 // aplicações do curral desde a entrada do lote atual (administrador e proprietário)
 async function medicadosDoCurral(L,c,desde){
@@ -1709,7 +1755,7 @@ async function abrirCurralDoMapa(L,c){
   const verMed=ehAdmin()||ehProprietario();
   const desde=(rc&&rc.entradas&&rc.entradas.length)?rc.entradas.slice().sort()[0]:hojeISO(new Date(Date.now()-90*864e5));
   const desdeLote=!!(rc&&rc.entradas&&rc.entradas.length);
-  const pm=modal({titulo:`Curral ${nome}`,detalhes:det+(verMed?'<div id="mp-med"><p class="hint">Carregando medicações…</p></div>':''),sim:'Fechar',soFechar:true,
+  const pm=modal({titulo:`Curral ${nome}`,detalhes:det+(verMed?`<div id="mp-mort">${htmlMortos(L,String(c))}</div><div id="mp-med"><p class="hint">Carregando medicações…</p></div>`:''),sim:'Fechar',soFechar:true,
     acoes:ehProprietario()?[]:[{v:'apl',t:'Nova aplicação neste curral'},{v:'rc',t:'Rechaço de bateria neste curral'}]});
   if(verMed) medicadosDoCurral(L,String(c),desde).then(l=>{ const el=$('mp-med'); if(el) el.innerHTML=htmlMedicados(l,desdeLote?desde:null); });
   const e=await pm;
