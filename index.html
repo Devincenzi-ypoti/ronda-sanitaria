@@ -153,13 +153,15 @@ textarea.inp{min-height:76px;resize:vertical}
 .gf-tb th:last-child,.gf-tb td:last-child{text-align:right}.gf-tb td{padding:7px 10px;border-bottom:1px solid var(--line)}.gf-tb tr:nth-child(even) td{background:#e6f4ec;font-weight:700}
 .gf-tb tfoot td{font-weight:900;border-top:2px solid var(--ink);background:#fff!important}
 .gf-vz{padding:24px 8px;text-align:center;color:var(--muted)}
-.lt-cp{display:flex;align-items:center;gap:12px;margin:4px 0 10px}
-.lt-cp b{font-size:22px;font-weight:900;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
-.lt-cp button{flex:none;min-height:44px;padding:0 14px;border-radius:10px;border:2px solid var(--pri);background:#fff;color:var(--pri);font-weight:800;font-size:15px;cursor:pointer}
+.cp{display:grid;grid-template-columns:minmax(0,39%) minmax(0,1fr) 40px;align-items:center;gap:0 6px;min-height:46px;border-bottom:1px solid var(--line);font-size:16px;line-height:1.25}
+.cp>span{color:var(--muted);font-weight:600;font-size:15px;padding:6px 0;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
+.cp b{padding:6px 0;color:var(--ink);user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
+.cp b{font-weight:800}.cp b.vm{color:#be123c}.cp b .selo{white-space:nowrap}
+.cp button{width:44px;margin-left:-2px;height:44px;border:0;border-radius:10px;background:none;color:var(--pri);display:grid;place-items:center;cursor:pointer;padding:0}
+.cp button:active{background:var(--pri-soft)}.cp button svg{width:21px;height:21px}
+.cp button .s2,.cp button.ok .s1{display:none}.cp button.ok .s2{display:block}
 .cm-res{margin-top:12px}.cm-res h4{margin:14px 0 6px;font-size:16px}
 .cm-res .ln{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:16px}
-.cm-big{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.cm-big div{background:var(--pri-soft);border-radius:12px;padding:8px 10px}
-.cm-big small{display:block;font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase}.cm-big b{font-size:24px}
 .mapa .cl.fora{background:transparent!important;cursor:default;box-shadow:none;border:1px dashed #d5e2da}
 .mapa .cl{position:relative;border:0;border-radius:10px;min-height:66px;padding:4px 0;font:900 17px/1.05 system-ui,sans-serif;letter-spacing:-.01em;cursor:pointer;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 .mapa .cl em{font-style:normal;font-weight:800;font-size:13px;opacity:.95;white-space:nowrap;letter-spacing:-.03em}
@@ -167,7 +169,6 @@ textarea.inp{min-height:76px;resize:vertical}
 .mapa .vz{background:#fff;color:#8a9aa1;border:2px solid #cfd9de;font-weight:700}
 .mapa .cl .ok{position:absolute;top:3px;right:5px;font-size:14px;line-height:1}
 .mapa .cl .mt{position:absolute;top:3px;left:4px;font-size:11px;font-weight:900;line-height:1;background:#1d1d1d;color:#fff;border-radius:8px;padding:2px 5px}
-.cm-big.mort div{background:#fde7eb}.cm-big.mort b{color:#be123c}
 .mp-leg{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:12px;font-size:14px}
 .mp-leg div{display:flex;align-items:center;gap:8px;line-height:1.2}
 .mp-leg i{flex:none;width:22px;height:22px;border-radius:6px}
@@ -665,7 +666,7 @@ textarea.inp{min-height:76px;resize:vertical}
 .mbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .mbtns .btn{margin-top:18px;font-size:16px}
 .btn.perigo{background:var(--acc);color:#fff}
-.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#10242d;color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;font-size:15px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#10242d;color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;font-size:15px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;width:max-content;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
 .carreg{text-align:center;color:var(--muted);padding:30px}
 </style>
@@ -1719,8 +1720,9 @@ function htmlMortos(L,c){
   const pc={}; l.forEach(m=>{ const k=m.causa||'Não informada'; pc[k]=(pc[k]||0)+1; });
   const ult=l.slice().sort((a,b)=>b.data.localeCompare(a.data))[0];
   return `<div class="cm-res"><h4>Mortos</h4><p class="hint" style="margin:0">desde a entrada do lote (${esc(fmtISO(desde))})</p>
-    <div class="cm-big mort"><div><small>Animais mortos</small><b>${l.length}</b></div><div><small>Última morte</small><b style="font-size:19px">${esc(fmtISO(ult.data))}</b></div></div>
-    ${Object.entries(pc).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<div class="ln"><span>${esc(k)}</span><b>${n} ${n>1?'mortos':'morto'}</b></div>`).join('')}</div>`;
+    ${linhaCopiar('Animais mortos',String(l.length),{cls:'vm',copia:`Animais mortos: ${l.length}`})}
+    ${linhaCopiar('Última morte',fmtISO(ult.data))}
+    ${Object.entries(pc).sort((a,b)=>b[1]-a[1]).map(([k,n])=>{ const v=`${n} ${n>1?'mortos':'morto'}`; return linhaCopiar(k,v,{copia:`${k}: ${v}`}); }).join('')}</div>`;
 }
 // aplicações do curral desde a entrada do lote atual (administrador e proprietário)
 async function medicadosDoCurral(L,c,desde){
@@ -1741,32 +1743,41 @@ function htmlMedicados(l,desde){
   const porMed={}; l.forEach(r=>(r.medicacoes||[]).forEach(m=>{ const u=m.unidade||'ml'; const k=m.medicacao+'|'+u; const t=porMed[k]||(porMed[k]={nome:m.medicacao,u,n:0,tot:0}); t.n++; t.tot+=Number(m.dose_ml)||0; }));
   const ord=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]);
   const ult=l[0];
-  return `<div class="cm-res"><p class="hint" style="margin:0">Medicações ${per}</p>
-    <div class="cm-big"><div><small>Animais medicados</small><b>${apl.length}</b></div><div><small>Rechaços</small><b>${rc}</b></div></div>
-    <h4>Para que foram medicados</h4>${ord(porMot).map(([k,n])=>`<div class="ln"><span>${esc(k)}</span><b>${n} ${n>1?'animais':'animal'}</b></div>`).join('')}
-    <h4>Medicações usadas</h4>${Object.values(porMed).sort((a,b)=>b.n-a.n).map(t=>`<div class="ln"><span>${esc(t.nome)}</span><b>${t.n}× · ${esc(fmtDose({dose_ml:Math.round(t.tot*100)/100,unidade:t.u}))}</b></div>`).join('')}
-    <h4>Última medicação</h4><div class="ln" style="display:block"><b>${esc(fmtISO(ult.data))}</b>${ult.motivo?' · '+esc(ult.motivo):''}<br>${(ult.medicacoes||[]).map(m=>`${esc(m.medicacao)} <b>${esc(fmtDose(m))}</b>`).join(' · ')}</div></div>`;
+  const ultMeds=(ult.medicacoes||[]).map(m=>`${m.medicacao} ${fmtDose(m)}`).join(' · ');
+  const par=(k,v)=>linhaCopiar(k,v,{copia:`${k}: ${v}`});
+  return `<div class="cm-res"><h4>Medicações</h4><p class="hint" style="margin:0">${per}</p>
+    ${par('Animais medicados',String(apl.length))}${par('Rechaços',String(rc))}
+    <h4>Para que foram medicados</h4>${ord(porMot).map(([k,n])=>par(k,`${n} ${n>1?'animais':'animal'}`)).join('')}
+    <h4>Medicações usadas</h4>${Object.values(porMed).sort((a,b)=>b.n-a.n).map(t=>par(t.nome,`${t.n}× · ${fmtDose({dose_ml:Math.round(t.tot*100)/100,unidade:t.u})}`)).join('')}
+    <h4>Última medicação</h4>${linhaCopiar('Data',fmtISO(ult.data))}${ult.motivo?linhaCopiar('Motivo',ult.motivo):''}${ultMeds?linhaCopiar('Medicação',ultMeds):''}</div>`;
 }
 // "LOTE 330/26" num texto só, para selecionar ou copiar com um toque
 const textoLote=l=>{ const t=String(l||'').trim(); return /^\d/.test(t)?'LOTE '+t:t; };
-const htmlLotesCopiar=ls=>(ls||[]).filter(Boolean).map(l=>`<div class="lt-cp"><b>${esc(textoLote(l))}</b><button type="button" data-copiar="${esc(textoLote(l))}">Copiar</button></div>`).join('');
+// linha padrão das janelas do mapa: nome · valor · botão de copiar
+const IC_COPIAR='<svg class="s1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><svg class="s2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l5 5L19 7"/></svg>';
+function linhaCopiar(nome,valor,{copia=valor,cls='',extra=''}={}){
+  const v=String(valor||''); if(!v) return `<div class="cp"><span>${esc(nome)}</span><b>—</b></div>`;
+  return `<div class="cp"><span>${esc(nome)}</span><b class="${cls}">${esc(v)}${extra}</b><button type="button" data-copiar="${esc(copia)}" aria-label="Copiar ${esc(nome)}">${IC_COPIAR}</button></div>`;
+}
 async function copiarTexto(t){
   try{ await navigator.clipboard.writeText(t); return true; }catch(e){ /* celular antigo: usa o jeito antigo */ }
   const a=document.createElement('textarea'); a.value=t; a.readOnly=true; a.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px'; document.body.appendChild(a); a.select(); a.setSelectionRange(0,t.length);
   let ok=false; try{ ok=document.execCommand('copy'); }catch(e){} a.remove(); return ok;
 }
 $('m-det').addEventListener('click',async e=>{ const b=e.target.closest('button[data-copiar]'); if(!b) return; e.preventDefault();
-  const ok=await copiarTexto(b.dataset.copiar); b.textContent=ok?'Copiado ✓':'Segure o texto'; clearTimeout(b._t); b._t=setTimeout(()=>{ b.textContent='Copiar'; },2000); });
+  const ok=await copiarTexto(b.dataset.copiar); toast(ok?'Copiado: '+b.dataset.copiar:'Não deu para copiar. Segure o dedo no texto.'); if(!ok) return;
+  b.classList.add('ok'); clearTimeout(b._t); b._t=setTimeout(()=>b.classList.remove('ok'),1800); });
 async function abrirCurralDoMapa(L,c){
   const rc=resumoCurral(L,String(c)), nome=nomeCurral(L,c);
   const lt=lotesPorCurral.get(L+'-'+c)||[];
   const d=rc&&rc.dmin!=null?rc.dmin:null, f=d==null?null:faixaDe(d);
-  const det = rc ? htmlLotesCopiar(rc.lotes)+`<dl>
-      <dt>Proprietário</dt><dd><b>${esc(rc.donos.join(', ')||'—')}</b></dd>
-      <dt>Animais no curral</dt><dd><b>${rc.n?rc.n+' cab.':'—'}</b></dd>
-      <dt>Entrada</dt><dd>${esc((rc.entradas||[]).map(fmtISO).join(', ')||'—')}</dd>
-      <dt>Dias de baia</dt><dd><b>${d==null?'—':(rc.dmin===rc.dmax?d:rc.dmin+'–'+rc.dmax)}</b>${f?` · <span class="selo" style="background:${({r0:'#c0392b',r1:'#e67e22',r2:'#f1c40f',r3:'#27ae60'})[f.c]};color:${f.c==='r2'?'#1d1d1d':'#fff'}">${esc(f.grau)}</span>`:''}</dd>
-    </dl>` : '<p>Curral sem lote ativo no BovinoOS.</p>';
+  const risco=f?` <span class="selo" style="background:${({r0:'#c0392b',r1:'#e67e22',r2:'#f1c40f',r3:'#27ae60'})[f.c]};color:${f.c==='r2'?'#1d1d1d':'#fff'}">${esc(f.grau)}</span>`:'';
+  const det = rc ? (rc.lotes.filter(Boolean).map(l=>linhaCopiar('Lote',textoLote(l))).join('')||linhaCopiar('Lote',''))
+      +linhaCopiar('Proprietário',rc.donos.join(', '))
+      +linhaCopiar('Animais',rc.n?rc.n+' cab.':'')
+      +linhaCopiar('Entrada',(rc.entradas||[]).map(fmtISO).join(', '))
+      +linhaCopiar('Dias de baia',d==null?'':(rc.dmin===rc.dmax?d:rc.dmin+'–'+rc.dmax)+' dias',{extra:risco})
+    : '<p>Curral sem lote ativo no BovinoOS.</p>';
   const verMed=ehAdmin()||ehProprietario();
   const desde=(rc&&rc.entradas&&rc.entradas.length)?rc.entradas.slice().sort()[0]:hojeISO(new Date(Date.now()-90*864e5));
   const desdeLote=!!(rc&&rc.entradas&&rc.entradas.length);
