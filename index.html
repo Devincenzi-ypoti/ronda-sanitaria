@@ -153,6 +153,9 @@ textarea.inp{min-height:76px;resize:vertical}
 .gf-tb th:last-child,.gf-tb td:last-child{text-align:right}.gf-tb td{padding:7px 10px;border-bottom:1px solid var(--line)}.gf-tb tr:nth-child(even) td{background:#e6f4ec;font-weight:700}
 .gf-tb tfoot td{font-weight:900;border-top:2px solid var(--ink);background:#fff!important}
 .gf-vz{padding:24px 8px;text-align:center;color:var(--muted)}
+.lt-cp{display:flex;align-items:center;gap:12px;margin:4px 0 10px}
+.lt-cp b{font-size:22px;font-weight:900;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
+.lt-cp button{flex:none;min-height:44px;padding:0 14px;border-radius:10px;border:2px solid var(--pri);background:#fff;color:var(--pri);font-weight:800;font-size:15px;cursor:pointer}
 .cm-res{margin-top:12px}.cm-res h4{margin:14px 0 6px;font-size:16px}
 .cm-res .ln{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:16px}
 .cm-big{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.cm-big div{background:var(--pri-soft);border-radius:12px;padding:8px 10px}
@@ -1744,13 +1747,22 @@ function htmlMedicados(l,desde){
     <h4>Medicações usadas</h4>${Object.values(porMed).sort((a,b)=>b.n-a.n).map(t=>`<div class="ln"><span>${esc(t.nome)}</span><b>${t.n}× · ${esc(fmtDose({dose_ml:Math.round(t.tot*100)/100,unidade:t.u}))}</b></div>`).join('')}
     <h4>Última medicação</h4><div class="ln" style="display:block"><b>${esc(fmtISO(ult.data))}</b>${ult.motivo?' · '+esc(ult.motivo):''}<br>${(ult.medicacoes||[]).map(m=>`${esc(m.medicacao)} <b>${esc(fmtDose(m))}</b>`).join(' · ')}</div></div>`;
 }
+// "LOTE 330/26" num texto só, para selecionar ou copiar com um toque
+const textoLote=l=>{ const t=String(l||'').trim(); return /^\d/.test(t)?'LOTE '+t:t; };
+const htmlLotesCopiar=ls=>(ls||[]).filter(Boolean).map(l=>`<div class="lt-cp"><b>${esc(textoLote(l))}</b><button type="button" data-copiar="${esc(textoLote(l))}">Copiar</button></div>`).join('');
+async function copiarTexto(t){
+  try{ await navigator.clipboard.writeText(t); return true; }catch(e){ /* celular antigo: usa o jeito antigo */ }
+  const a=document.createElement('textarea'); a.value=t; a.readOnly=true; a.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px'; document.body.appendChild(a); a.select(); a.setSelectionRange(0,t.length);
+  let ok=false; try{ ok=document.execCommand('copy'); }catch(e){} a.remove(); return ok;
+}
+$('m-det').addEventListener('click',async e=>{ const b=e.target.closest('button[data-copiar]'); if(!b) return; e.preventDefault();
+  const ok=await copiarTexto(b.dataset.copiar); b.textContent=ok?'Copiado ✓':'Segure o texto'; clearTimeout(b._t); b._t=setTimeout(()=>{ b.textContent='Copiar'; },2000); });
 async function abrirCurralDoMapa(L,c){
   const rc=resumoCurral(L,String(c)), nome=nomeCurral(L,c);
   const lt=lotesPorCurral.get(L+'-'+c)||[];
   const d=rc&&rc.dmin!=null?rc.dmin:null, f=d==null?null:faixaDe(d);
-  const det = rc ? `<dl>
+  const det = rc ? htmlLotesCopiar(rc.lotes)+`<dl>
       <dt>Proprietário</dt><dd><b>${esc(rc.donos.join(', ')||'—')}</b></dd>
-      <dt>Lote</dt><dd><b>${esc(rc.lotes.join(', ')||'—')}</b></dd>
       <dt>Animais no curral</dt><dd><b>${rc.n?rc.n+' cab.':'—'}</b></dd>
       <dt>Entrada</dt><dd>${esc((rc.entradas||[]).map(fmtISO).join(', ')||'—')}</dd>
       <dt>Dias de baia</dt><dd><b>${d==null?'—':(rc.dmin===rc.dmax?d:rc.dmin+'–'+rc.dmax)}</b>${f?` · <span class="selo" style="background:${({r0:'#c0392b',r1:'#e67e22',r2:'#f1c40f',r3:'#27ae60'})[f.c]};color:${f.c==='r2'?'#1d1d1d':'#fff'}">${esc(f.grau)}</span>`:''}</dd>
