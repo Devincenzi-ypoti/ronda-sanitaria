@@ -614,6 +614,12 @@ textarea.inp{min-height:76px;resize:vertical}
         <button class="btn sec" type="button" id="b-lt-sinc">Atualizar lotes agora</button>
       </div>
       <div class="card">
+        <h3>Cópia de segurança</h3>
+        <p class="hint">Baixa um Excel com tudo: aplicações, rechaços, mortes, lotes, usuários e rebanho por dia. As fotos não vão junto. Faça uma vez por mês e guarde no computador.</p>
+        <button class="btn sec" type="button" id="b-backup">Baixar cópia de segurança</button>
+        <p class="hint" id="backup-st" style="margin-top:8px"></p>
+      </div>
+      <div class="card">
         <h3>Importar histórico (sanidade ou mortes)</h3>
         <p class="hint">Escolha a planilha de sanidade (aba "Sanidade") ou de mortes (aba "Morte") para lançar no sistema o que já foi feito. Importar de novo a mesma planilha não duplica.</p>
         <button class="btn sec" type="button" id="b-imp-hist">Escolher planilha</button>
@@ -736,7 +742,9 @@ function carregarScript(src){ return new Promise((ok,erro)=>{ if(document.queryS
 const memoria=new Map();
 const temLS=(()=>{ try{ localStorage.setItem('__t','1'); localStorage.removeItem('__t'); return true; }catch(e){ return false; } })();
 const LS={ get(k,d){ try{ const v=temLS?localStorage.getItem(k):memoria.get(k); return v?JSON.parse(v):d; }catch(e){ return d; } },
-           set(k,v){ const j=JSON.stringify(v); if(temLS){ try{ localStorage.setItem(k,j); return true; }catch(e){ return false; } } memoria.set(k,j); return true; },
+           set(k,v){ const j=JSON.stringify(v); if(temLS){ try{ localStorage.setItem(k,j); return true; }catch(e){
+               // cheio: apaga só as cópias do que já está na nuvem (nunca a fila de envio) e tenta de novo
+               try{ Object.keys(localStorage).filter(x=>/^ronda_(hoje_|rc)/.test(x)&&x!==k).forEach(x=>localStorage.removeItem(x)); localStorage.setItem(k,j); return true; }catch(e2){ return false; } } } memoria.set(k,j); return true; },
            del(k){ try{ temLS?localStorage.removeItem(k):memoria.delete(k); }catch(e){} } };
 const novoId=()=>{ try{ if(crypto.randomUUID) return crypto.randomUUID(); }catch(e){}
   const b=crypto.getRandomValues(new Uint8Array(16)); b[6]=(b[6]&15)|64; b[8]=(b[8]&63)|128;
@@ -748,10 +756,16 @@ const fotosMem=new Map();
 const fotosLocal={
   db:null,
   async abrir(){ if(this.db) return this.db; if(!('indexedDB' in window)) throw new Error('sem idb');
-    this.db=await new Promise((ok,err)=>{ const r=indexedDB.open('ronda_fotos',1); r.onupgradeneeded=()=>r.result.createObjectStore('f'); r.onsuccess=()=>ok(r.result); r.onerror=()=>err(r.error); }); return this.db; },
-  async op(modo,fn){ const db=await this.abrir(); return new Promise((ok,err)=>{ const tx=db.transaction('f',modo); const req=fn(tx.objectStore('f')); tx.oncomplete=()=>ok(req&&req.result); tx.onerror=()=>err(tx.error); }); },
-  async put(k,b){ try{ await this.op('readwrite',st=>st.put(b,k)); }catch(e){ fotosMem.set(k,b); } },
+    const db=await comTempo(new Promise((ok,err)=>{ const r=indexedDB.open('ronda_fotos',1); r.onupgradeneeded=()=>r.result.createObjectStore('f'); r.onsuccess=()=>ok(r.result); r.onerror=()=>err(r.error); }),6000);
+    db.onclose=db.onversionchange=()=>{ this.db=null; }; return this.db=db; },
+  async op1(modo,fn){ const db=await this.abrir(); return comTempo(new Promise((ok,err)=>{ const tx=db.transaction('f',modo); const req=fn(tx.objectStore('f')); tx.oncomplete=()=>ok(req&&req.result); tx.onerror=()=>err(tx.error); tx.onabort=()=>err(tx.error||new Error('armazenamento cheio')); }),15000); },
+  // o celular às vezes fecha o banco quando o app fica em segundo plano: reabre e tenta mais uma vez
+  async op(modo,fn){ try{ return await this.op1(modo,fn); }catch(e){ if(e&&(e.name==='QuotaExceededError'||e.message==='sem idb')) throw e; this.db=null; return this.op1(modo,fn); } },
+  // true = gravada no celular · false = só na memória (some se fechar o app)
+  async put(k,b){ try{ await this.op('readwrite',st=>st.put(b,k)); return true; }catch(e){ fotosMem.set(k,b); return false; } },
   async get(k){ try{ return (await this.op('readonly',st=>st.get(k))) || fotosMem.get(k); }catch(e){ return fotosMem.get(k); } },
+  // para o envio: diferencia "não existe" (undefined) de "não consegui ler agora" (erro)
+  async ler(k){ if(fotosMem.has(k)) return fotosMem.get(k); if(!('indexedDB' in window)) return undefined; return this.op('readonly',st=>st.get(k)); },
   async del(k){ fotosMem.delete(k); try{ await this.op('readwrite',st=>st.delete(k)); }catch(e){} }
 };
 async function comprimirFoto(file, max=1600, q=0.8){
@@ -761,7 +775,9 @@ async function comprimirFoto(file, max=1600, q=0.8){
   const w=bmp.width||bmp.naturalWidth, h=bmp.height||bmp.naturalHeight, k=Math.min(1,max/Math.max(w,h));
   const c=document.createElement('canvas'); c.width=Math.round(w*k); c.height=Math.round(h*k);
   c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
-  return await new Promise((ok,err)=>c.toBlob(b=>b?ok(b):err(new Error('Não foi possível processar a foto')),'image/jpeg',q));
+  const jpg=k2=>new Promise((ok,err)=>c.toBlob(b=>b?ok(b):err(new Error('Não foi possível processar a foto')),'image/jpeg',k2));
+  // mesma resolução (o brinco continua legível com zoom), só mais leve: envia mais rápido e a nuvem demora mais para encher
+  let b=await jpg(q); for(const k2 of [0.7,0.6]){ if(b.size<=380*1024) break; b=await jpg(k2); } return b;
 }
 const urlsFoto=new Map();
 async function urlDaFoto(path){
@@ -779,7 +795,7 @@ $('visor-x').addEventListener('click',()=>$('visor').classList.add('hidden'));
 $('visor').addEventListener('click',e=>{ if(e.target.id==='visor') $('visor').classList.add('hidden'); });
 // não deixa o app esperando sinal fraco: desiste depois de alguns segundos e usa o que está no celular
 const comTempo=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
-const ehErroRede = e => !navigator.onLine || /fetch|network|load failed|timeout|abort/i.test(String((e&&e.message)||e));
+const ehErroRede = e => !navigator.onLine || /fetch|network|load failed|timeout|abort|bad gateway|gateway time|service unavailable|upstream|PGRST00[0-3]|project.*paused/i.test((e&&e.code||'')+' '+String((e&&e.message)||e));
 const ehErroSessao = e => /JWT|expired|refresh token|session|not authenticated/i.test(String((e&&e.message)||e));
 
 /* ---------- modal ---------- */
@@ -845,7 +861,7 @@ async function sincronizarLotes(forcar=false){
   }catch(e){ return {ok:false,mensagem:ehErroRede(e)?'Sem conexão':String(e.message||e)}; }
 }
 async function carregarLotes({sincronizar=true, forcar=false}={}){
-  const chave='lotes_'+(DEMO?'demo':'real');
+  const chave='lotes_'+(DEMO?'demo':'real')+(ehProprietario()?'_'+user.id:'');
   const salvo=await kvLocal.get(chave);
   if(salvo && salvo.lista && !LOTES.length){ LOTES=salvo.lista; lotesInfo={...lotesInfo,quando:salvo.quando,total:salvo.lista.length}; indexarLotes(); atualizarLotesUI(); }
   if(DEMO){ if(!LOTES.length){ LOTES=gerarLotesDemo(); lotesInfo={quando:new Date().toISOString(),total:LOTES.length,ok:true,msg:'Demonstração'}; indexarLotes(); await kvLocal.set(chave,{quando:lotesInfo.quando,lista:LOTES}); } return atualizarLotesUI(); }
@@ -1027,6 +1043,8 @@ const demoMortes=(()=>{ // demonstração: mortes fictícias do ano para os grá
   return out;
 })();
 /* ---------- camada de dados ---------- */
+// o Supabase devolve no máximo 1000 linhas por vez: busca todas as páginas (a ordem precisa terminar em "id" para não repetir nem pular)
+async function todasPaginas(montar,maxPag=50){ const out=[]; for(let i=0;i<maxPag;i++){ const {data,error}=await montar().range(i*1000,i*1000+999); if(error) throw error; out.push(...data); if(data.length<1000) break; } return out; }
 const db = {
   async listar({de, ate, linha='', cancelados=true, tipo=''}){
     if(DEMO){
@@ -1034,21 +1052,17 @@ const db = {
       return demoDados.filter(r=>veDono(r.dono)&&(!de||r.data>=de)&&(!ate||r.data<=ate)&&(cancelados||!r.cancelado)&&(!linha||r.linha===linha)&&(!tipo||(r.tipo||'aplicacao')===tipo))
         .sort((a,b)=>horaDe(b).localeCompare(horaDe(a)));
     }
-    const todos=[]; const passo=1000;
-    for(let i=0;i<50;i++){
-      let q=sb.from('aplicacoes').select('*').order('data',{ascending:false}).order('lancado_em',{ascending:false}).range(i*passo,(i+1)*passo-1);
+    return todasPaginas(()=>{
+      let q=sb.from('aplicacoes').select('*').order('data',{ascending:false}).order('lancado_em',{ascending:false}).order('id');
       if(de) q=q.gte('data',de);
       if(ate) q=q.lte('data',ate);
       if(!cancelados) q=q.eq('cancelado',false);
       if(linha) q=q.eq('linha',linha);
       if(tipo) q=q.eq('tipo',tipo);
-      const {data,error}=await q; if(error) throw error;
-      todos.push(...data); if(data.length<passo) break;
-    }
-    return todos;
+      return q; });
   },
   async inserir(r){
-    const {pendente,erro,fotos_pendentes,...dados}=r;
+    const {pendente,erro,fotos_pendentes,tent_foto,...dados}=r;
     if(DEMO){
       if(!navigator.onLine) throw new Error('Failed to fetch');
       if(demoDados.some(x=>x.id===dados.id)){ const e=new Error('duplicate key'); e.code='23505'; throw e; }
@@ -1059,16 +1073,15 @@ const db = {
     if(error) throw error;
   },
   async inserirMorte(r){
-    const {pendente,erro,fotos_pendentes,_tabela,...dados}=r;
+    const {pendente,erro,fotos_pendentes,tent_foto,_tabela,...dados}=r;
     if(DEMO){ if(!navigator.onLine) throw new Error('Failed to fetch'); if(demoMortes.some(x=>x.id===dados.id)){ const e=new Error('duplicate key'); e.code='23505'; throw e; }
       const of=!!dados.numero_animal; demoMortes.unshift({...dados,responsavel:nomeUsuario(),criado_em:new Date().toISOString(),cancelado:false,numero_conferido_por:of?nomeUsuario():null,numero_conferido_em:of?new Date().toISOString():null}); return; }
     const {error}=await sb.from('mortes').insert(dados); if(error) throw error;
   },
   async listarMortes({de,ate}){
     if(DEMO){ if(!navigator.onLine) throw new Error('Failed to fetch'); return demoMortes.filter(r=>veDono(r.fornecedor)&&(!de||r.data>=de)&&(!ate||r.data<=ate)); }
-    let q=sb.from('mortes').select('*').order('data',{ascending:false}).order('lancado_em',{ascending:false}).limit(5000);
-    if(de) q=q.gte('data',de); if(ate) q=q.lte('data',ate);
-    const {data,error}=await q; if(error) throw error; return data;
+    return todasPaginas(()=>{ let q=sb.from('mortes').select('*').order('data',{ascending:false}).order('lancado_em',{ascending:false}).order('id');
+      if(de) q=q.gte('data',de); if(ate) q=q.lte('data',ate); return q; });
   },
   async editarMorte(id,campos){
     if(DEMO){ if(!navigator.onLine) throw new Error('Failed to fetch'); const m=demoMortes.find(x=>x.id===id); Object.assign(m,campos,{editado_em:new Date().toISOString(),editado_por:nomeUsuario()});
@@ -1168,7 +1181,7 @@ function msgErro(e){
   if(/Invalid login/i.test(m)) return 'Usuário ou senha incorretos.';
   if(/banned/i.test(m)) return 'Este usuário está bloqueado. Fale com o administrador.';
   if(/rate limit|too many/i.test(m)) return 'Muitas tentativas. Espere alguns minutos e tente de novo.';
-  if(/fetch|network/i.test(m)) return 'Sem conexão com a internet. Tente novamente.';
+  if(ehErroRede(e)) return navigator.onLine?'Sinal fraco ou nuvem fora do ar. Tente de novo daqui a pouco.':'Sem conexão com a internet. Tente novamente.';
   if(/row-level security|permission/i.test(m)) return 'Você não tem permissão para esta ação.';
   return m;
 }
@@ -1179,8 +1192,9 @@ async function carregarPerfil(){
   if(DEMO) return;
   const {data,error}=await sb.from('perfis').select('usuario,nome,admin,proprietario,proprietario_nome,ativo,foto').eq('id',user.id).maybeSingle();
   if(error) throw error;
-  if(!data) throw new Error('Usuário sem cadastro na equipe. Fale com o administrador.');
-  if(!data.ativo) throw new Error('Este usuário está bloqueado. Fale com o administrador.');
+  const barrado=m=>Object.assign(new Error(m),{barrado:true});
+  if(!data) throw barrado('Usuário sem cadastro na equipe. Fale com o administrador.');
+  if(!data.ativo) throw barrado('Este usuário está bloqueado. Fale com o administrador.');
   perfil=data;
   LS.set('ronda_sessao',{id:user.id,perfil:data});
 }
@@ -1214,6 +1228,8 @@ $('sair').addEventListener('click', async ()=>{
 });
 async function sairParaLogin(){
   if(!DEMO){ try{ await sb.auth.signOut({scope:'local'}); }catch(e){} LS.del('ronda_sessao'); }
+  // limpa da memória o que era do usuário anterior
+  LOTES=[]; ANIMAIS=[]; indexarLotes(); indexarAnimais(); mortosMapa=null; mortosMapaEm=0; cacheHoje=[]; cacheHist=[]; cacheMortes=[]; cacheRc=[]; gfApl=[]; gfMortes=[]; gfReb=[];
   user=null; perfil=null; precisaLogin=false; mostrarLogin();
 }
 
@@ -1229,6 +1245,7 @@ async function entrar(){
   mostrarAvatar();
   $('u-unidade').textContent=(CFG.NOME_UNIDADE||'Ronda Sanitária')+(ehAdmin()?' · Admin':(ehProprietario()?' · Proprietário':''));
   aplicarPerfilUI();
+  if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});   // pede para o celular não apagar o que está guardado
   carregarSugestoes(); aba('t-apl'); atualizarStatus(); checarConexao(); carregarLotes(); carregarAnimais();
 }
 
@@ -1255,8 +1272,11 @@ const tiraAcento=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,''
 const limpa=v=>(v===null||v===undefined)?'':String(v).replace(/\s+/g,' ').trim();
 const MED_PLAN={'AZIUN':'AZIUM','TERAMICINA':'TERRAMICINA','MONOVIM B1':'B1','MONOVIN B-1':'B1','MONIVIN B1':'B1','TEOXIN':'TREOXIN','CLAMOXIL':'CLAMOXYL LA','CATOSAL':'CATOSAL B12',
   'AGROVET':'AGROVET PLUS','MAXICAN':'MAXICAM','OLEO CANFORADO':'ÓLEO CANFORADO','BIOXAM':'BIOXAN VALLE'};
-const DONO_PLAN={'BAHIA RICA S.A':'BAHIA RICA','FRIGOMERC S.A':'FRIGOMERC','CHACOBRÁS':'CHACOBRAS','CHACOBRÁS S.A.':'CHACOBRAS','LA CONSTANCIA E.A.S.':'LA CONSTANCIA',
-  'ANA BEATRIZ':'ANA BEATRIZ MOLLER','ANA MOLLER':'ANA BEATRIZ MOLLER','RUBENS':'RUBENS SAAB','CAMPOS MOROMBI':'CAMPO MORUMBI','LA CELESTINA':'GANADERA CELESTINA S.A.'};
+// nome da planilha -> mesmo nome dos lotes ativos do BovinoOS (assim o proprietário enxerga o que é dele)
+const DONO_PLAN={'BAHIA RICA':'BAHIA RICA S.A','BAHIA RICA S.A':'BAHIA RICA S.A','BAHIA RICA S.A.':'BAHIA RICA S.A','RURAL BIOENERGIA':'Rural Bioenergia S.A.','RURAL BIOENERGIA S.A.':'Rural Bioenergia S.A.','RURAL BIONERGIA':'Rural Bioenergia S.A.','RURAL BIONERGIA S.A.':'Rural Bioenergia S.A.',
+  'FRIGOMERC':'Frigomerc S.A.','FRIGOMERC S.A':'Frigomerc S.A.','FRIGOMERC S.A.':'Frigomerc S.A.','CHACOBRAS':'Chacobrás S.A.','CHACOBRÁS':'Chacobrás S.A.','CHACOBRÁS S.A.':'Chacobrás S.A.','LA CONSTANCIA':'La Constancia E.A.S.','LA CONSTANCIA E.A.S.':'La Constancia E.A.S.',
+  'CAMPO MORUMBI':'CAMPOS MORUMBI S. A.','CAMPOS MOROMBI':'CAMPOS MORUMBI S. A.','CAMPOS MORUMBI':'CAMPOS MORUMBI S. A.','RUBENS':'RUBENS SAAB ROVEDO','RUBENS SAAB':'RUBENS SAAB ROVEDO','FRANCISCA':'FRANCISCA VALERIA COSTA','FRANCISCA VELERIA COSTA':'FRANCISCA VALERIA COSTA',
+  'ANA BEATRIZ':'ANA BEATRIZ MOLLER','ANA MOLLER':'ANA BEATRIZ MOLLER','LA CELESTINA':'GANADERA CELESTINA S.A.'};
 function motivoPlan(v){ const u=tiraAcento(limpa(v).toUpperCase());
   if(u.includes('REFUGO')) return 'Refugo de bateia'; if(u.includes('CASCO')) return 'Casco'; if(u.startsWith('POLI')) return 'Polioencefalomalácia'; if(u.includes('RETEN')) return 'Retenção urinária';
   const m={PNEUMONIA:'Pneumonia',LESAO:'Lesão',INFLAMACAO:'Inflamação',COLICA:'Cólica',DIARREA:'Diarreia',DIARREIA:'Diarreia',TIMPANISMO:'Timpanismo',FRACTURA:'Fratura',FRATURA:'Fratura',
@@ -1443,14 +1463,16 @@ $('f-morte').addEventListener('submit',async e=>{
   const id=novoId(), path=mtFoto?`morte/${id}/${novoId()}.jpg`:null;
   const btn=$('mt-salvar'); btn.disabled=true;
   try{
-    if(path) await fotosLocal.put(path,mtFoto.blob);
+    const fotoSegura=path?await fotosLocal.put(path,mtFoto.blob):true;
     const r={_tabela:'mortes',id,data:ref,linha:L,curral:c,local_morte:$('mt-local').value.trim().toUpperCase()||nomeCurral(L,c),
       lote:lt.map(l=>l.lote).join(', ')||null, fornecedor:[...new Set(lt.map(l=>l.proprietario).filter(Boolean))].join(', ')||null,
       data_entrada:ent, dias:ent?diasDesde(ent,ref):null, causa, necropsia:mtNecropsia==='sim', destino:$('mt-destino').value, sexo:mtSexo, raca:$('mt-raca').value,
       numero_animal:$('mt-numero').value.trim().toUpperCase()||null, obs:$('mt-obs').value.trim()||null,
       fotos:path?[path]:[], fotos_pendentes:path?[path]:[], responsavel:nomeUsuario(), lancado_em:new Date().toISOString(), criado_por:user.id};
-    fila.gravar([...fila.ler(),r]); mortosMapaEm=0;
-    const enviado=await sincronizar();
+    if(!fila.gravar([...fila.ler(),r])){ modal({titulo:'Não foi possível salvar',texto:'O armazenamento do celular está cheio ou bloqueado. A morte NÃO foi salva. Libere espaço e toque em salvar de novo: os dados continuam preenchidos.',sim:'Entendi',soFechar:true}); return; }
+    mortosMapaEm=0;
+    const enviado=await enviarSemPrender();
+    if(!fotoSegura && !enviado.has(id)) avisoFotoMemoria();
     toast(enviado.has(id)?'✔ Morte salva na nuvem':'✔ Morte salva no celular · será enviada ao conectar');
     aba('t-apl'); atualizarContadorBrincos();
   }catch(err){ modal({titulo:'Não foi possível salvar',texto:msgErro(err),sim:'Entendi',soFechar:true}); }
@@ -1524,6 +1546,25 @@ $('mm-xls').addEventListener('click',async()=>{
     const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Mortes');
     XLSX.writeFile(wb,`mortes_${$('mm-de').value}_a_${$('mm-ate').value}.xlsx`); toast('Excel gerado');
   }catch(err){ modal({titulo:'Erro ao gerar Excel',texto:msgErro(err),sim:'Entendi',soFechar:true}); }
+  finally{ b.disabled=false; }
+});
+
+/* ---------- cópia de segurança (administrador) ---------- */
+function mostrarBackup(){ const q=LS.get('ronda_backup',null), d=q?diasDesde(hojeISO(new Date(q))):null;
+  $('backup-st').innerHTML=q?`Última cópia feita neste aparelho: <b>${esc(fmtISO(hojeISO(new Date(q))))}</b>${d>30?` <span style="color:var(--acc);font-weight:700">· já faz ${d} dias, baixe outra</span>`:''}`:'<span style="color:var(--acc);font-weight:700">Nenhuma cópia foi feita neste aparelho ainda.</span>'; }
+$('b-backup').addEventListener('click',async()=>{
+  const b=$('b-backup'), st=$('backup-st'); b.disabled=true; st.textContent='Baixando os dados da nuvem…';
+  try{
+    await carregarScript('lib/xlsx.full.min.js');
+    const tudo=(t,...ordem)=>DEMO?Promise.resolve([]):todasPaginas(()=>ordem.reduce((q,c)=>q.order(c),sb.from(t).select('*')),200);
+    const [apl,mor,lot,usu,reb]=DEMO?[demoDados,demoMortes,LOTES,demoUsuarios,[]]:await Promise.all([tudo('aplicacoes','data','id'),tudo('mortes','data','id'),tudo('lotes_ativos','id'),tudo('perfis','usuario'),tudo('rebanho_dia','data')]);
+    const wb=XLSX.utils.book_new(), plano=r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,v&&typeof v==='object'?JSON.stringify(v):v]));
+    const folha=(nome,l)=>XLSX.utils.book_append_sheet(wb,l.length?XLSX.utils.json_to_sheet(l.map(plano)):XLSX.utils.aoa_to_sheet([['(vazio)']]),nome);
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['CÓPIA DE SEGURANÇA · RONDA SANITÁRIA'],['Feita em',`${fmtISO(hojeISO())} ${fmtHora(new Date())}`],['Por',nomeUsuario()],[],['Conteúdo','Linhas'],['Aplicações e rechaços',apl.length],['Mortes',mor.length],['Lotes ativos',lot.length],['Usuários (sem senha)',usu.length],['Rebanho por dia',reb.length]]),'Resumo');
+    folha('Aplicações',apl); folha('Mortes',mor); folha('Lotes ativos',lot); folha('Usuários',usu); folha('Rebanho por dia',reb);
+    XLSX.writeFile(wb,`copia-de-seguranca_${hojeISO()}.xlsx`);
+    LS.set('ronda_backup',new Date().toISOString()); mostrarBackup(); toast(`✔ Cópia feita: ${apl.length} aplicações e ${mor.length} mortes`);
+  }catch(err){ mostrarBackup(); modal({titulo:'Não foi possível fazer a cópia',texto:msgErro(err),sim:'Entendi',soFechar:true}); }
   finally{ b.disabled=false; }
 });
 
@@ -1704,8 +1745,7 @@ async function carregarMortosMapa(){
     let l;
     if(DEMO) l=demoMortes.filter(r=>veDono(r.fornecedor)&&!r.cancelado&&r.data>=desde);
     else { if(!navigator.onLine) return;
-      const {data,error}=await comTempo(sb.from('mortes').select('id,data,linha,curral,causa,numero_animal').eq('cancelado',false).gte('data',desde).limit(10000),15000);
-      if(error) throw error; l=data; }
+      l=await comTempo(todasPaginas(()=>sb.from('mortes').select('id,data,linha,curral,causa,numero_animal').eq('cancelado',false).gte('data',desde).order('data').order('id')),20000); }
     l=[...l, ...fila.ler().filter(r=>r._tabela==='mortes'&&!r.cancelado&&r.data>=desde&&!l.some(x=>x.id===r.id))];
     mortosMapa=l; mortosMapaEm=Date.now();
     if(!$('t-mapa').classList.contains('hidden')){ mortosMapaCarregando=false; renderMapa(); }
@@ -1729,9 +1769,8 @@ async function medicadosDoCurral(L,c,desde){
   try{
     if(DEMO) return demoDados.filter(r=>veDono(r.dono)&&r.linha===L&&String(r.curral)===c&&!r.cancelado&&(!desde||r.data>=desde));
     if(!navigator.onLine) return null;
-    let q=sb.from('aplicacoes').select('data,motivo,tipo,medicacoes,brinco,caravana,lancado_em').eq('linha',L).eq('curral',c).eq('cancelado',false).order('data',{ascending:false}).order('lancado_em',{ascending:false}).limit(3000);
-    if(desde) q=q.gte('data',desde);
-    const {data,error}=await comTempo(q,15000); if(error) throw error; return data;
+    return await comTempo(todasPaginas(()=>{ let q=sb.from('aplicacoes').select('id,data,motivo,tipo,medicacoes,brinco,caravana,lancado_em').eq('linha',L).eq('curral',c).eq('cancelado',false).order('data',{ascending:false}).order('lancado_em',{ascending:false}).order('id');
+      if(desde) q=q.gte('data',desde); return q; }),15000);
   }catch(e){ return null; }
 }
 function htmlMedicados(l,desde){
@@ -1810,10 +1849,7 @@ function svgBarras(vals,labels,cor,fmt=v=>String(v),{alt=230,fonte=11}={}){
 }
 async function aplicacoesDoAno(de,ate){
   if(DEMO) return demoDados.filter(r=>!r.cancelado&&r.data>=de&&r.data<=ate).map(r=>({data:r.data,motivo:r.motivo,tipo:r.tipo}));
-  const out=[]; for(let i=0;i<40;i++){
-    const {data,error}=await sb.from('aplicacoes').select('data,motivo,tipo').eq('cancelado',false).gte('data',de).lte('data',ate).order('data').range(i*1000,i*1000+999);
-    if(error) throw error; out.push(...data); if(data.length<1000) break; }
-  return out;
+  return todasPaginas(()=>sb.from('aplicacoes').select('id,data,motivo,tipo').eq('cancelado',false).gte('data',de).lte('data',ate).order('data').order('id'));
 }
 async function rebanhoDoAno(de,ate){
   if(DEMO) return [];
@@ -1973,6 +2009,7 @@ function aba(id){
   if(id==='t-hist') carregarHistorico();
   if(id==='t-rc') carregarRechacos();
   if(id==='t-graf') carregarGraficos();
+  if(id==='t-usu') mostrarBackup();
   if(id==='t-usu'){ carregarUsuarios(); atualizarAnimaisUI(); }
 }
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>aba(b.dataset.t)));
@@ -2608,16 +2645,17 @@ $('f-apl').addEventListener('submit', async e=>{
   const btn=$('b-salvar'); btn.disabled=true;
   const idApl = editando ? editando.id : novoId();
   // fotos novas: guarda no celular com o caminho definitivo na nuvem
-  const novas=[];
-  for(const f of fotosForm){ if(f.nova && !f.path){ f.path=`${idApl}/${novoId()}.jpg`; await fotosLocal.put(f.path,f.blob); } if(f.nova) novas.push(f.path); }
+  const novas=[]; let fotoSegura=true;
+  for(const f of fotosForm){ if(f.nova && !f.path){ f.path=`${idApl}/${novoId()}.jpg`; } if(f.nova){ if(!await fotosLocal.put(f.path,f.blob)) fotoSegura=false; novas.push(f.path); } }
   const fotos=fotosForm.map(f=>f.path);
   if(editando){
     try{
       const campos={data,curral,linha,medicacoes,motivo,obs,brinco,caravana,fotos,animal_id,lote,dono,dias,data_entrada,sexo,raca};
       const naFila=fila.ler();
       if(naFila.some(x=>x.id===editando.id)){            // ainda não enviada: altera no celular
-        fila.gravar(naFila.map(x=>x.id===editando.id?{...x,...campos,fotos_pendentes:[...new Set([...(x.fotos_pendentes||[]),...novas])].filter(p=>fotos.includes(p)),erro:undefined}:x));
-        editando=null; const env=await sincronizar(); toast(env.size?'✔ Alterações salvas na nuvem':'✔ Alterações salvas no celular'); aba('t-apl'); return;
+        const gravou=fila.gravar(naFila.map(x=>x.id===editando.id?{...x,...campos,fotos_pendentes:[...new Set([...(x.fotos_pendentes||[]),...novas])].filter(p=>fotos.includes(p)),erro:undefined}:x));
+        if(!gravou) throw new Error('O armazenamento do celular está cheio.');
+        editando=null; const env=await enviarSemPrender(); toast(env.size?'✔ Alterações salvas na nuvem':'✔ Alterações salvas no celular'); aba('t-apl'); return;
       }
       if(!navigator.onLine){ modal({titulo:'Sem conexão',texto:'Para editar uma aplicação já enviada, o celular precisa estar conectado. Os dados continuam preenchidos.',sim:'Entendi',soFechar:true}); return; }
       for(const path of novas){ await db.uploadFoto(path, await fotosLocal.get(path)); }
@@ -2636,7 +2674,8 @@ $('f-apl').addEventListener('submit', async e=>{
     const l=fila.ler(); l.push(r);
     if(!fila.gravar(l)){ modal({titulo:'Não foi possível salvar',texto:'O armazenamento do celular está cheio ou bloqueado. Os dados continuam preenchidos.',sim:'Entendi',soFechar:true}); return; }
     atualizarStatus();
-    const enviado = await sincronizar();
+    const enviado = await enviarSemPrender();
+    if(!fotoSegura && !enviado.has(r.id)) avisoFotoMemoria();
     const oque = r.tipo==='rechaco' ? 'Rechaço' : 'Aplicação';
     toast(enviado.has(r.id) ? `✔ ${oque} salvo na nuvem` : '✔ Salvo no celular · será enviado ao conectar');
     aba('t-apl');
@@ -2794,6 +2833,7 @@ $('e-pdf').addEventListener('click', async ()=>{
 });
 
 /* ---------- fila offline e sincronização ---------- */
+const avisoFotoMemoria=()=>modal({titulo:'Atenção: não feche o app',texto:'O celular está sem espaço para guardar a foto. O lançamento está salvo, mas a foto só fica aqui enquanto o app estiver aberto. Deixe o app aberto até conectar e enviar, e libere espaço no celular.',sim:'Entendi',soFechar:true});
 const fila={ chave:()=>'ronda_fila_'+(user&&user.id), ler(){ return user?LS.get(this.chave(),[]):[]; }, gravar(l){ return LS.set(this.chave(),l); } };
 function juntarPendentes(servidor, filtro){
   const ids=new Set(servidor.map(r=>String(r.id)));
@@ -2813,16 +2853,20 @@ async function sincronizar(){
     for(const r of l.slice()){
       try{
         for(const path of (r.fotos_pendentes||[])){
-          const blob=await fotosLocal.get(path);
+          let blob; try{ blob=await fotosLocal.ler(path); }
+          catch(e){ // o celular não deixou ler a foto agora: tenta de novo nas próximas vezes antes de desistir dela
+            const t=(r.tent_foto||0)+1; if(t<=20){ fila.gravar(fila.ler().map(x=>x.id===r.id?{...x,tent_foto:t}:x)); throw Object.assign(new Error('foto ainda não disponível'),{esperar:true}); } }
           if(blob) await db.uploadFoto(path,blob);
+          else { r.fotos=(r.fotos||[]).filter(p=>p!==path); r.obs=[r.obs,'(foto perdida no celular antes do envio)'].filter(Boolean).join(' '); }  // manda os dados mesmo assim
         }
-        if((r.fotos_pendentes||[]).length){ fila.gravar(fila.ler().map(x=>x.id===r.id?{...x,fotos_pendentes:[]}:x)); }
+        if((r.fotos_pendentes||[]).length){ fila.gravar(fila.ler().map(x=>x.id===r.id?{...x,fotos_pendentes:[],fotos:r.fotos,obs:r.obs}:x)); r.fotos_pendentes=[]; }
         if(r._tabela==='mortes') await db.inserirMorte(r); else await db.inserir(r);
         enviados.add(r.id);
         (r.fotos||[]).forEach(path=>fotosLocal.del(path));
       }
       catch(err){
         if(err && err.code==='23505'){ enviados.add(r.id); (r.fotos||[]).forEach(path=>fotosLocal.del(path)); continue; }  // já estava na nuvem
+        if(err && err.esperar) continue;
         if(ehErroRede(err)){ estadoCon='off'; break; }
         if(ehErroSessao(err)){ precisaLogin=true; break; }
         r.erro=msgErro(err);                                             // recusado pelo servidor: fica marcado
@@ -2841,6 +2885,9 @@ async function sincronizar(){
   })();
   try{ return await sincronizando; } finally{ sincronizando=null; atualizarStatus(); }
 }
+
+// o lançamento já está guardado no celular: espera o envio no máximo 8 segundos e libera a tela; o resto vai por trás
+const enviarSemPrender=()=>Promise.race([sincronizar(),new Promise(ok=>setTimeout(()=>ok(new Set()),8000))]);
 
 /* ---------- status da conexão ---------- */
 let conectado=true;
@@ -2886,7 +2933,12 @@ async function iniciar(){
   }
   $('l-unidade').textContent=subtituloLogin();
   try{ await carregarScript('lib/supabase.js'); }catch(e){ mostrarLogin(); mostraErroLogin('Não foi possível carregar o app. Verifique a internet.'); return; }
-  sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY);
+  // toda chamada à nuvem tem limite de tempo: com sinal fraco ela desiste e tenta depois, em vez de travar a fila
+  const fetchComLimite=(url,o={})=>{ const u=String((url&&url.url)||url), foto=/\/storage\/v1\/object\//.test(u)&&/^(post|put)$/i.test(o.method||''), ms=foto?90000:/\/functions\/v1\//.test(u)?60000:30000;
+    const ctrl=new AbortController(); setTimeout(()=>ctrl.abort(),ms);
+    if(o.signal){ if(o.signal.aborted) ctrl.abort(); else o.signal.addEventListener('abort',()=>ctrl.abort(),{once:true}); }
+    return fetch(url,{...o,signal:ctrl.signal}); };
+  sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY,{global:{fetch:fetchComLimite}});
   const salvo=LS.get('ronda_sessao',null);
   if(salvo && salvo.id && salvo.perfil){
     // ENTRADA RÁPIDA: abre na hora com a última sessão deste celular, sem esperar a internet.
@@ -2900,7 +2952,7 @@ async function iniciar(){
       if(!sessao || sessao.user.id!==salvo.id){ precisaLogin=true; atualizarStatus(); return; }
       user=sessao.user;
       try{ await comTempo(carregarPerfil(),10000); $('u-nome').textContent=nomeUsuario(); mostrarAvatar(); aplicarPerfilUI(); if(ehProprietario() && $('t-mapa').classList.contains('hidden')) aba('t-mapa'); }
-      catch(err){ if(!ehErroRede(err)){ await sb.auth.signOut({scope:'local'}).catch(()=>{}); LS.del('ronda_sessao'); user=null; mostrarLogin(); mostraErroLogin(msgErro(err)); } }
+      catch(err){ if(err&&err.barrado){ await sb.auth.signOut({scope:'local'}).catch(()=>{}); LS.del('ronda_sessao'); user=null; mostrarLogin(); mostraErroLogin(msgErro(err)); } }
     })();
     return;
   }
@@ -2909,7 +2961,7 @@ async function iniciar(){
   if(sessao){
     user=sessao.user;
     try{ await carregarPerfil(); await entrar(); }
-    catch(err){ await sb.auth.signOut({scope:'local'}).catch(()=>{}); user=null; mostrarLogin(); mostraErroLogin(msgErro(err)); }
+    catch(err){ if(err&&err.barrado) await sb.auth.signOut({scope:'local'}).catch(()=>{}); user=null; mostrarLogin(); mostraErroLogin(msgErro(err)); }
   } else mostrarLogin();
 }
 iniciar();
@@ -2922,7 +2974,12 @@ if('serviceWorker' in navigator && location.protocol==='https:' && window.top===
   const tinhaSW=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').catch(()=>{});
   // versão nova do app chegou: recarrega uma vez, quando ninguém está preenchendo o formulário
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(tinhaSW && $('t-form').classList.contains('hidden')) location.reload(); });
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(tinhaSW) recarregarQuandoLivre(); });
+  let esperando=false;
+  const livre=()=>$('modal').classList.contains('hidden') && !sincronizando && (temLS && !fotosMem.size) && ($('app').classList.contains('hidden') ? !$('l-usuario').value : (!$('t-apl').classList.contains('hidden')||!$('t-mapa').classList.contains('hidden')));
+  function recarregarQuandoLivre(){ if(livre()) return location.reload(); if(!esperando){ esperando=true; const t=setInterval(()=>{ if(livre()){ clearInterval(t); location.reload(); } },4000); } }
+  // app aberto por dias: procura versão nova quando volta para a tela (no máximo a cada 30 min)
+  let ultBusca=Date.now(); document.addEventListener('visibilitychange',()=>{ if(!document.hidden && navigator.onLine && Date.now()-ultBusca>30*60e3){ ultBusca=Date.now(); navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{}); } });
 }
 }
 </script>
