@@ -1,6 +1,6 @@
 // Abre o app NA HORA com os arquivos guardados no celular e atualiza por trás quando tiver internet.
 // Os dados (Supabase) não passam por aqui.
-const CACHE = 'ronda-v48';
+const CACHE = 'ronda-v49';
 // mudam a cada versão: sempre baixados de novo, e todos juntos
 const APP = ['index.html', 'config.js', 'manifest.json'];
 // quase nunca mudam: aproveita os que já estão no celular

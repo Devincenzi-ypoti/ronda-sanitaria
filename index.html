@@ -1375,6 +1375,7 @@ $('in-imp-hist').addEventListener('change',async e=>{
   try{
     await carregarScript('lib/xlsx.full.min.js');
     const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+    if(wb.Props && wb.Props.Author===AUTOR_EXCEL){ st.textContent=''; await modal({titulo:'Esta planilha saiu do app',texto:'Ela foi exportada daqui, então os dados já estão no sistema. Importar de novo ia duplicar lançamentos.',sim:'Entendi',soFechar:true}); return; }
     const mt=lerPlanilhaMortes(wb);
     if(mt && !wb.SheetNames.some(n=>/sanidade/i.test(n))) return await importarMortesPlanilha(mt,st);
     const {lista,pulos,aba}=lerPlanilhaSanidade(wb);
@@ -1536,15 +1537,10 @@ $('mm-lista').addEventListener('click',async e=>{
 $('mm-xls').addEventListener('click',async()=>{
   const b=$('mm-xls'); b.disabled=true;
   try{
-    await carregarScript('lib/xlsx.full.min.js');
-    const cab=['DATA DA MORTE','NÚMERO DO ANIMAL','LOTE','CURRAL DE ORIGEM','LOCAL DA MORTE','DESTINO','DATA ENTRADA','SEXO','RAÇA','FORNECEDOR','CAUSA DA MORTE','NECROPSIA','DIAS DE BAIA','OBSERVAÇÃO','LANÇADO POR'];
-    const linhasM=mortesFiltradas().filter(r=>!r.cancelado&&!r.pendente).map(r=>[fmtISO(r.data),r.numero_animal||'',r.lote?'LOTE '+r.lote:'',`${r.linha}-${pad2(r.curral)}`,(r.local_morte||'').replace(/^([A-Z])0?(\d+)$/,(m,a,n)=>`${a}-${String(n).padStart(2,'0')}`),
-      (r.destino||'').toUpperCase(),r.data_entrada?fmtISO(r.data_entrada):'',(r.sexo||'').toUpperCase(),(r.raca||'').toUpperCase(),(r.fornecedor||'').toUpperCase(),(r.causa||'').toUpperCase(),r.necropsia?'SIM':'NÃO',r.dias??'',r.obs||'',r.responsavel||'']);
-    const ws=XLSX.utils.aoa_to_sheet([cab,...linhasM]);
-    ws['!cols']=[13,16,14,16,15,12,13,8,10,24,22,11,12,30,20].map(w=>({wch:w}));
-    ws['!autofilter']={ref:`A1:O${linhasM.length+1}`};
-    const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Mortes');
-    XLSX.writeFile(wb,`mortes_${$('mm-de').value}_a_${$('mm-ate').value}.xlsx`); toast('Excel gerado');
+    const curr=v=>String(v||'').replace(/^([A-Z])0?(\d+)$/,(m,a,n)=>`${a}-${String(n).padStart(2,'0')}`);
+    const cols=[['DATA DA MORTE',20.4,'data'],['NÚMERO DO ANIMAL',28,'animal'],['LOTE',28.6],['CURRAL DE ORIGEM',15],['LOCAL DA MORTE',18],['DESTINO',18],['DATA ENTRADA',15,'data'],['SEXO',11.9],['RAÇA',12.4],['FORNECEDOR',35.6],['CAUSA DA MORTE',30],['NECROPSIA',14],['DIAS DE BAIA',10,'num'],['OBSERVAÇÃO',40],['RESPONSÁVEL',24]].map(([t,w,k])=>({t,w,k:k||'texto'}));
+    const linhasM=mortesFiltradas().filter(r=>!r.cancelado&&!r.pendente).slice().reverse().map(r=>[r.data,r.numero_animal||'',loteMai(r.lote),curralPl(r.linha,r.curral),curr(r.local_morte),mai(r.destino),r.data_entrada||'',mai(r.sexo),mai(r.raca),mai(r.fornecedor),mai(r.causa),r.necropsia===true?'SIM':r.necropsia===false?'NÃO':'',r.dias??'',r.obs||'',r.responsavel==='Planilha'?'':mai(r.responsavel)]);
+    await baixarExcel(`mortes_${$('mm-de').value}_a_${$('mm-ate').value}.xlsx`,[{nome:'Morte',cols,linhas:linhasM}]); toast('Excel gerado');
   }catch(err){ modal({titulo:'Erro ao gerar Excel',texto:msgErro(err),sim:'Entendi',soFechar:true}); }
   finally{ b.disabled=false; }
 });
@@ -1555,14 +1551,13 @@ function mostrarBackup(){ const q=LS.get('ronda_backup',null), d=q?diasDesde(hoj
 $('b-backup').addEventListener('click',async()=>{
   const b=$('b-backup'), st=$('backup-st'); b.disabled=true; st.textContent='Baixando os dados da nuvem…';
   try{
-    await carregarScript('lib/xlsx.full.min.js');
     const tudo=(t,...ordem)=>DEMO?Promise.resolve([]):todasPaginas(()=>ordem.reduce((q,c)=>q.order(c),sb.from(t).select('*')),200);
     const [apl,mor,lot,usu,reb]=DEMO?[demoDados,demoMortes,LOTES,demoUsuarios,[]]:await Promise.all([tudo('aplicacoes','data','id'),tudo('mortes','data','id'),tudo('lotes_ativos','id'),tudo('perfis','usuario'),tudo('rebanho_dia','data')]);
-    const wb=XLSX.utils.book_new(), plano=r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,v&&typeof v==='object'?JSON.stringify(v):v]));
-    const folha=(nome,l)=>XLSX.utils.book_append_sheet(wb,l.length?XLSX.utils.json_to_sheet(l.map(plano)):XLSX.utils.aoa_to_sheet([['(vazio)']]),nome);
-    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['CÓPIA DE SEGURANÇA · RONDA SANITÁRIA'],['Feita em',`${fmtISO(hojeISO())} ${fmtHora(new Date())}`],['Por',nomeUsuario()],[],['Conteúdo','Linhas'],['Aplicações e rechaços',apl.length],['Mortes',mor.length],['Lotes ativos',lot.length],['Usuários (sem senha)',usu.length],['Rebanho por dia',reb.length]]),'Resumo');
-    folha('Aplicações',apl); folha('Mortes',mor); folha('Lotes ativos',lot); folha('Usuários',usu); folha('Rebanho por dia',reb);
-    XLSX.writeFile(wb,`copia-de-seguranca_${hojeISO()}.xlsx`);
+    const folha=(nome,l)=>{ const ks=[...new Set(l.flatMap(r=>Object.keys(r)))]; return {nome,cols:ks.length?ks.map(k=>({t:k,w:Math.min(40,Math.max(14,k.length+6)),k:/^(data|data_entrada)$/.test(k)?'data':/^(dias|cabecas|lotes|peso_medio)$/.test(k)?'num':'texto'})):[{t:'(vazio)',w:20,k:'texto'}],
+      linhas:l.map(r=>ks.map(k=>{ const v=r[k]; return v&&typeof v==='object'?JSON.stringify(v):typeof v==='boolean'?(v?'SIM':'NÃO'):v; }))}; };
+    await baixarExcel(`copia-de-seguranca_${hojeISO()}.xlsx`,[
+      {nome:'Resumo',cols:[{t:'CÓPIA DE SEGURANÇA',w:44,k:'texto'},{t:'QUANTIDADE',w:30,k:'texto'}],linhas:[['Feita em',`${fmtISO(hojeISO())} ${fmtHora(new Date())}`],['Por',nomeUsuario()],['Aplicações e rechaços',apl.length],['Mortes',mor.length],['Lotes ativos',lot.length],['Usuários (sem senha)',usu.length],['Rebanho por dia',reb.length]]},
+      {nome:'Sanidade',cols:COLS_SANIDADE,linhas:linhasSanidade(apl)},folha('Aplicações',apl),folha('Mortes',mor),folha('Lotes ativos',lot),folha('Usuários',usu),folha('Rebanho por dia',reb)]);
     LS.set('ronda_backup',new Date().toISOString()); mostrarBackup(); toast(`✔ Cópia feita: ${apl.length} aplicações e ${mor.length} mortes`);
   }catch(err){ mostrarBackup(); modal({titulo:'Não foi possível fazer a cópia',texto:msgErro(err),sim:'Entendi',soFechar:true}); }
   finally{ b.disabled=false; }
@@ -2762,6 +2757,52 @@ function tabelaAnimal(lista){
 }
 cliqueTabela('an-lista',()=>cacheAnimal,()=>{});
 
+/* ---------- Excel com a formatação da planilha SANIDADE da fazenda ---------- */
+// Calibri 14, tudo centralizado, cabeçalho em negrito com quebra de linha, linha fina entre as linhas, filtro e cabeçalho fixo.
+// (a biblioteca gratuita de Excel não grava formatação, então o arquivo é montado aqui)
+// aba: {nome, cols:[{t:título, w:largura, k:'data'|'num'|'animal'|'texto'}], linhas:[[...]]}   datas entram como 'aaaa-mm-dd'
+const AUTOR_EXCEL='Ronda Sanitaria (app)';
+async function baixarExcel(arquivo,abas){
+  await carregarScript('lib/xlsx.full.min.js');
+  const x=v=>String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const letra=i=>{ let r=''; for(i++;i>0;i=Math.floor((i-1)/26)) r=String.fromCharCode(65+(i-1)%26)+r; return r; };
+  const serie=d=>{ const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(d||''); return m?(Date.UTC(+m[1],m[2]-1,+m[3])-Date.UTC(1899,11,30))/864e5:null; };
+  const txt=(ref,s,v)=>`<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${x(v)}</t></is></c>`;
+  // estilos: 1 cabeçalho · 2 texto · 3 data · 4 número · 5 número do animal (00000, como na planilha)
+  const cel=(ref,k,v)=>{ if(v===null||v===undefined||v==='') return `<c r="${ref}" s="2"/>`;
+    if(k==='data'){ const n=serie(v); return n===null?txt(ref,2,v):`<c r="${ref}" s="3"><v>${n}</v></c>`; }
+    if(k==='num'&&Number.isFinite(Number(v))) return `<c r="${ref}" s="4"><v>${Number(v)}</v></c>`;
+    if(k==='animal'&&/^\d{1,15}$/.test(v)&&(v.length===5||v[0]!=='0')) return `<c r="${ref}" s="5"><v>${Number(v)}</v></c>`;
+    return txt(ref,2,String(v).slice(0,32000)); };
+  const folha=(a,i)=>{ const n=a.linhas.length+1, u=letra(a.cols.length-1);
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:${u}${n}"/><sheetViews><sheetView ${i===0?'tabSelected="1" ':''}zoomScale="80" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="18.75"/><cols>${a.cols.map((c,j)=>`<col min="${j+1}" max="${j+1}" width="${c.w}" customWidth="1"/>`).join('')}</cols><sheetData><row r="1" ht="37.5" customHeight="1">${a.cols.map((c,j)=>txt(letra(j)+'1',1,c.t)).join('')}</row>${a.linhas.map((l,r)=>`<row r="${r+2}" ht="18.75">${a.cols.map((c,j)=>cel(letra(j)+(r+2),c.k,l[j])).join('')}</row>`).join('')}</sheetData><autoFilter ref="A1:${u}${n}"/><pageMargins left="0.25" right="0.25" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`; };
+  const NS='http://schemas.openxmlformats.org', cab='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', fonte=b=>`<font>${b?'<b/>':''}<sz val="14"/><color rgb="FF000000"/><name val="Calibri"/><family val="2"/></font>`;
+  const xf=(num,f,quebra)=>`<xf numFmtId="${num}" fontId="${f}" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"${quebra?' wrapText="1"':''}/></xf>`;
+  const aspas=n=>"'"+n.replace(/'/g,"''")+"'";
+  const arq={
+    '[Content_Types].xml':`${cab}<Types xmlns="${NS}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${abas.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`,
+    '_rels/.rels':`${cab}<Relationships xmlns="${NS}/package/2006/relationships"><Relationship Id="rId1" Type="${NS}/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="${NS}/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`,
+    'docProps/core.xml':`${cab}<cp:coreProperties xmlns:cp="${NS}/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:creator>${AUTOR_EXCEL}</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${new Date().toISOString().slice(0,19)}Z</dcterms:created></cp:coreProperties>`,
+    'xl/workbook.xml':`${cab}<workbook xmlns="${NS}/spreadsheetml/2006/main" xmlns:r="${NS}/officeDocument/2006/relationships"><bookViews><workbookView activeTab="0"/></bookViews><sheets>${abas.map((a,i)=>`<sheet name="${x(a.nome)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets><definedNames>${abas.map((a,i)=>`<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">${x(aspas(a.nome))}!$A$1:$${letra(a.cols.length-1)}$${a.linhas.length+1}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="${i}">${x(aspas(a.nome))}!$1:$1</definedName>`).join('')}</definedNames></workbook>`,
+    'xl/_rels/workbook.xml.rels':`${cab}<Relationships xmlns="${NS}/package/2006/relationships">${abas.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${NS}/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${abas.length+1}" Type="${NS}/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
+    'xl/styles.xml':`${cab}<styleSheet xmlns="${NS}/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/><numFmt numFmtId="165" formatCode="00000"/></numFmts><fonts count="2">${fonte(false)}${fonte(true)}</fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>${xf(0,1,true)}${xf(0,0)}${xf(164,0)}${xf(0,0)}${xf(165,0)}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`
+  };
+  abas.forEach((a,i)=>{ arq[`xl/worksheets/sheet${i+1}.xml`]=folha(a,i); });
+  const zip=XLSX.CFB.utils.cfb_new({fileType:'zip'}), enc=new TextEncoder();
+  Object.entries(arq).forEach(([n,t])=>XLSX.CFB.utils.cfb_add(zip,'/'+n,enc.encode(t)));
+  const bytes=XLSX.CFB.write(zip,{fileType:'zip',type:'array',compression:true});
+  const url=URL.createObjectURL(new Blob([new Uint8Array(bytes)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  const a=document.createElement('a'); a.href=url; a.download=arquivo; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+// larguras e títulos iguais aos da planilha SANIDADE
+const COLS_SANIDADE=[['DATA',20.4,'data'],['DATA ENTRADA',15,'data'],['PROPRIETÁRIO',31.6],['SEXO',11.9],['RAÇA',12.4],['LOTE',28.6],['CURRAL',9.4],['BRINCO DE MANEJO',14.4,'animal'],['NÚMERO DO ANIMAL',40,'animal'],['SINTOMAS',30],['MEDICAMENTOS',23.1],['Dose',9.7,'num'],['RESPONSÁVEL',20.4]].map(([t,w,k])=>({t,w,k:k||'texto'}));
+const mai=v=>String(v||'').trim().toUpperCase();
+const loteMai=l=>l?mai(l).split(', ').map(p=>/^\d/.test(p)?'LOTE '+p:p).join(', '):'';
+const curralPl=(L,c)=>!L?'':/^\d+$/.test(c)?`${L}-${pad2(c)}`:(L===c?L:`${L} ${c||''}`.trim());
+const respPl=v=>/^n[ãa]o informado$/i.test(String(v||'').trim())?'':mai(v);
+const linhasSanidade=regs=>regs.filter(r=>!r.cancelado).flatMap(r=>((r.medicacoes||[]).length?r.medicacoes:[{}]).map(m=>[r.data,r.data_entrada||'',mai(r.dono),mai(r.sexo),mai(r.raca),loteMai(r.lote),curralPl(r.linha,r.curral),r.caravana||'',r.brinco||'',
+  mai(r.motivo)||(r.tipo==='rechaco'?'RECHAÇO DE BATERIA':''),mai(m.medicacao),m.dose_ml??'',respPl(r.responsavel)]));
+
 /* ---------- exportar ---------- */
 $('e-de').value=diasAtras(6); $('e-ate').value=hojeISO();
 async function dadosExport(){
@@ -2783,17 +2824,14 @@ $('e-xls').addEventListener('click', async ()=>{
   const b=$('e-xls'); b.disabled=true;
   try{
     const d=await dadosExport(); if(!d) return;
-    await carregarScript('lib/xlsx.full.min.js');
-    const rows=linhas(d.regs);
-    const ws=XLSX.utils.aoa_to_sheet([COLS,...rows]);
-    ws['!cols']=[11,7,6,7,12,11,6,22,8,10,12,18,22,24,10,20,30,6,22].map(w=>({wch:w}));
-    ws['!autofilter']={ref:`A1:S${rows.length+1}`};
     // resumo por medicação
     const tot={}; d.regs.filter(r=>!r.cancelado).forEach(r=>(r.medicacoes||[]).forEach(m=>{ const k=m.medicacao+(m.unidade&&m.unidade!=='ml'?` (${m.unidade})`:''); const t=tot[k]||(tot[k]={n:0,ml:0}); t.n++; t.ml+=Number(m.dose_ml); }));
-    const ws2=XLSX.utils.aoa_to_sheet([['Medicação','Aplicações','Total (ml)'],...Object.keys(tot).sort(ordemNat).map(k=>[k,tot[k].n,Math.round(tot[k].ml*100)/100])]);
-    ws2['!cols']=[{wch:28},{wch:12},{wch:12}];
-    const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Aplicações'); XLSX.utils.book_append_sheet(wb,ws2,'Resumo por medicação');
-    XLSX.writeFile(wb,nomeArq(d.de,d.ate,'xlsx'));
+    const larg=[14,9,9,10,28.6,15,10,31.6,11.9,12.4,20,20,30,30,10,24,40,9,38], tipo={0:'data',5:'data',6:'num',10:'animal',11:'animal',14:'num',17:'num'};
+    const det=linhas(d.regs).map(l=>l.map((v,i)=>(i===0||i===5)&&v?String(v).split('/').reverse().join('-'):v));
+    await baixarExcel(nomeArq(d.de,d.ate,'xlsx'),[
+      {nome:'Sanidade',cols:COLS_SANIDADE,linhas:linhasSanidade(d.regs)},
+      {nome:'Detalhes',cols:COLS.map((t,i)=>({t:t.toUpperCase(),w:larg[i],k:tipo[i]||'texto'})),linhas:det},
+      {nome:'Resumo por medicação',cols:[{t:'MEDICAMENTOS',w:34,k:'texto'},{t:'APLICAÇÕES',w:16,k:'num'},{t:'TOTAL',w:16,k:'num'}],linhas:Object.keys(tot).sort(ordemNat).map(k=>[k,tot[k].n,Math.round(tot[k].ml*100)/100])}]);
     toast('Excel gerado');
   }catch(err){ modal({titulo:'Erro ao gerar Excel',texto:msgErro(err),sim:'Entendi',soFechar:true}); }
   finally{ b.disabled=false; }
