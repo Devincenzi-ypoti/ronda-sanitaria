@@ -563,7 +563,7 @@ textarea.inp{min-height:76px;resize:vertical}
         </div>
         <label class="lab" for="e-linha">Linha (opcional)</label>
         <select class="inp" id="e-linha"><option value="">Todas as linhas</option></select>
-        <label class="tog" style="margin-top:8px"><input type="checkbox" id="e-can"> Incluir cancelados</label>
+        <label class="tog" style="margin-top:8px"><input type="checkbox" id="e-can"> Incluir cancelados (só no PDF)</label>
         <p class="resumo" id="e-info"></p>
         <button class="btn" id="e-pdf">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 14h6M9 17h4"/></svg>
@@ -587,7 +587,7 @@ textarea.inp{min-height:76px;resize:vertical}
     .usu .tag.pr{background:#fff3d6;color:#8a5a00}
     .usu .ac select{border:1.5px solid var(--line);border-radius:8px;min-height:38px;font-weight:600;font-size:13px;color:var(--pri);background:#fff;padding:0 6px}
     .usu.off .nm,.usu.off .us{opacity:.6}
-    .usu .ac{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
+    .usu{flex-wrap:wrap}.usu>:nth-child(2){flex:1 1 0;min-width:0}.usu .ac{flex:1 0 100%;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}.usu .ac:empty{display:none}.usu .ac select,.usu .ac button{width:100%;min-height:44px!important;font-size:14px!important}
     .usu .ac button{background:none;border:1.5px solid var(--line);border-radius:8px;padding:0 10px;min-height:38px;font-weight:600;font-size:13px;color:var(--pri);cursor:pointer}
     .usu .ac button.rm{color:var(--acc)}
     </style>
@@ -1379,11 +1379,11 @@ $('in-imp-hist').addEventListener('change',async e=>{
     const mt=lerPlanilhaMortes(wb);
     if(mt && !wb.SheetNames.some(n=>/sanidade/i.test(n))) return await importarMortesPlanilha(mt,st);
     const {lista,pulos,aba}=lerPlanilhaSanidade(wb);
-    if(!lista.length){ st.textContent='Nenhuma aplicação encontrada na planilha.'; return; }
+    if(!lista.length){ if(mt&&mt.lista.length) return await importarMortesPlanilha(mt,st); st.textContent='Nenhuma aplicação encontrada na planilha.'; return; }
     const datas=lista.map(a=>a.data).sort(), nMed=lista.reduce((s,a)=>s+a.medicacoes.length,0);
-    const ok=await modal({titulo:'Importar histórico?',texto:`Aba "${aba}": ${lista.length.toLocaleString('pt-BR')} aplicações (${nMed.toLocaleString('pt-BR')} medicações), de ${fmtISO(datas[0])} a ${fmtISO(datas[datas.length-1])}.${pulos.length?` ${pulos.length} linha(s) sem data ou curral ficam de fora (linhas ${pulos.slice(0,8).join(', ')}${pulos.length>8?'…':''}).`:''} Se alguma já foi importada antes, ela não é repetida.`,sim:'Importar',nao:'Cancelar'});
+    const ok=await modal({titulo:mt&&mt.lista.length?'1 de 2: importar sanidade?':'Importar histórico?',texto:`Aba "${aba}": ${lista.length.toLocaleString('pt-BR')} aplicações (${nMed.toLocaleString('pt-BR')} medicações), de ${fmtISO(datas[0])} a ${fmtISO(datas[datas.length-1])}.${pulos.length?` ${pulos.length} linha(s) sem data ou curral ficam de fora (linhas ${pulos.slice(0,8).join(', ')}${pulos.length>8?'…':''}).`:''} Se alguma já foi importada antes, ela não é repetida.`,sim:'Importar',nao:'Cancelar'});
     if(!ok){ st.textContent=''; return; }
-    if(DEMO){ st.textContent=`Modo demonstração: ${lista.length} aplicações seriam importadas.`; return; }
+    if(DEMO){ st.textContent=`Modo demonstração: ${lista.length} aplicações seriam importadas.`; if(mt&&mt.lista.length) await importarMortesPlanilha(mt,st,true); return; }
     let feitas=0, novas=0;
     for(let i=0;i<lista.length;i+=400){
       const parte=lista.slice(i,i+400);
@@ -1393,18 +1393,20 @@ $('in-imp-hist').addEventListener('change',async e=>{
     }
     st.textContent=`✔ Pronto: ${novas.toLocaleString('pt-BR')} aplicações novas lançadas${lista.length-novas?` (${(lista.length-novas).toLocaleString('pt-BR')} já estavam no sistema)`:''}.`;
     toast('✔ Histórico importado'); carregarHoje();
+    if(mt&&mt.lista.length) await importarMortesPlanilha(mt,st,true);
   }catch(err){ st.textContent=''; modal({titulo:'Não foi possível importar',texto:msgErro(err),sim:'Entendi',soFechar:true}); }
 });
 
-async function importarMortesPlanilha({lista,pulos,aba},st){
+async function importarMortesPlanilha({lista,pulos,aba},st,segunda=false){
+  const antes=segunda?st.textContent+' ':'';
   if(!lista.length){ st.textContent='Nenhuma morte encontrada na planilha.'; return; }
   const datas=lista.map(a=>a.data).sort();
-  const ok=await modal({titulo:'Importar mortes?',texto:`Aba "${aba}": ${lista.length.toLocaleString('pt-BR')} mortes, de ${fmtISO(datas[0])} a ${fmtISO(datas[datas.length-1])}.${pulos.length?` ${pulos.length} linha(s) sem data ou causa ficam de fora (linhas ${pulos.slice(0,8).join(', ')}${pulos.length>8?'…':''}).`:''} Se alguma já foi importada antes, ela não é repetida.`,sim:'Importar',nao:'Cancelar'});
-  if(!ok){ st.textContent=''; return; }
-  if(DEMO){ st.textContent=`Modo demonstração: ${lista.length} mortes seriam importadas.`; return; }
+  const ok=await modal({titulo:segunda?'2 de 2: importar mortes?':'Importar mortes?',texto:`Aba "${aba}": ${lista.length.toLocaleString('pt-BR')} mortes, de ${fmtISO(datas[0])} a ${fmtISO(datas[datas.length-1])}.${pulos.length?` ${pulos.length} linha(s) sem data ou causa ficam de fora (linhas ${pulos.slice(0,8).join(', ')}${pulos.length>8?'…':''}).`:''} Se alguma já foi importada antes, ela não é repetida.`,sim:'Importar',nao:'Cancelar'});
+  if(!ok){ st.textContent=antes.trim(); return; }
+  if(DEMO){ st.textContent=antes+`Modo demonstração: ${lista.length} mortes seriam importadas.`; return; }
   let novas=0;
   for(let i=0;i<lista.length;i+=400){ const {data,error}=await sb.rpc('importar_mortes',{p_linhas:lista.slice(i,i+400)}); if(error) throw error; novas+=data||0; st.textContent=`Importando… ${Math.min(i+400,lista.length)} de ${lista.length}`; }
-  st.textContent=`✔ Pronto: ${novas.toLocaleString('pt-BR')} mortes novas lançadas${lista.length-novas?` (${(lista.length-novas).toLocaleString('pt-BR')} já estavam no sistema)`:''}.`;
+  st.textContent=antes+`✔ Pronto: ${novas.toLocaleString('pt-BR')} mortes novas lançadas${lista.length-novas?` (${(lista.length-novas).toLocaleString('pt-BR')} já estavam no sistema)`:''}.`;
   toast('✔ Mortes importadas');
 }
 /* ---------- mortes ---------- */
@@ -1537,10 +1539,7 @@ $('mm-lista').addEventListener('click',async e=>{
 $('mm-xls').addEventListener('click',async()=>{
   const b=$('mm-xls'); b.disabled=true;
   try{
-    const curr=v=>String(v||'').replace(/^([A-Z])0?(\d+)$/,(m,a,n)=>`${a}-${String(n).padStart(2,'0')}`);
-    const cols=[['DATA DA MORTE',20.4,'data'],['NÚMERO DO ANIMAL',28,'animal'],['LOTE',28.6],['CURRAL DE ORIGEM',15],['LOCAL DA MORTE',18],['DESTINO',18],['DATA ENTRADA',15,'data'],['SEXO',11.9],['RAÇA',12.4],['FORNECEDOR',35.6],['CAUSA DA MORTE',30],['NECROPSIA',14],['DIAS DE BAIA',10,'num'],['OBSERVAÇÃO',40],['RESPONSÁVEL',24]].map(([t,w,k])=>({t,w,k:k||'texto'}));
-    const linhasM=mortesFiltradas().filter(r=>!r.cancelado&&!r.pendente).slice().reverse().map(r=>[r.data,r.numero_animal||'',loteMai(r.lote),curralPl(r.linha,r.curral),curr(r.local_morte),mai(r.destino),r.data_entrada||'',mai(r.sexo),mai(r.raca),mai(r.fornecedor),mai(r.causa),r.necropsia===true?'SIM':r.necropsia===false?'NÃO':'',r.dias??'',r.obs||'',r.responsavel==='Planilha'?'':mai(r.responsavel)]);
-    await baixarExcel(`mortes_${$('mm-de').value}_a_${$('mm-ate').value}.xlsx`,[{nome:'Morte',cols,linhas:linhasM}]); toast('Excel gerado');
+    await baixarExcel(`mortes_${$('mm-de').value}_a_${$('mm-ate').value}.xlsx`,[{nome:'Morte',cols:COLS_MORTE,linhas:linhasMorte(mortesFiltradas())}]); toast('Excel gerado');
   }catch(err){ modal({titulo:'Erro ao gerar Excel',texto:msgErro(err),sim:'Entendi',soFechar:true}); }
   finally{ b.disabled=false; }
 });
@@ -1556,8 +1555,7 @@ $('b-backup').addEventListener('click',async()=>{
     const folha=(nome,l)=>{ const ks=[...new Set(l.flatMap(r=>Object.keys(r)))]; return {nome,cols:ks.length?ks.map(k=>({t:k,w:Math.min(40,Math.max(14,k.length+6)),k:/^(data|data_entrada)$/.test(k)?'data':/^(dias|cabecas|lotes|peso_medio)$/.test(k)?'num':'texto'})):[{t:'(vazio)',w:20,k:'texto'}],
       linhas:l.map(r=>ks.map(k=>{ const v=r[k]; return v&&typeof v==='object'?JSON.stringify(v):typeof v==='boolean'?(v?'SIM':'NÃO'):v; }))}; };
     await baixarExcel(`copia-de-seguranca_${hojeISO()}.xlsx`,[
-      {nome:'Resumo',cols:[{t:'CÓPIA DE SEGURANÇA',w:44,k:'texto'},{t:'QUANTIDADE',w:30,k:'texto'}],linhas:[['Feita em',`${fmtISO(hojeISO())} ${fmtHora(new Date())}`],['Por',nomeUsuario()],['Aplicações e rechaços',apl.length],['Mortes',mor.length],['Lotes ativos',lot.length],['Usuários (sem senha)',usu.length],['Rebanho por dia',reb.length]]},
-      {nome:'Sanidade',cols:COLS_SANIDADE,linhas:linhasSanidade(apl)},folha('Aplicações',apl),folha('Mortes',mor),folha('Lotes ativos',lot),folha('Usuários',usu),folha('Rebanho por dia',reb)]);
+      {nome:'Sanidade',cols:COLS_SANIDADE,linhas:linhasSanidade(apl)},{nome:'Morte',cols:COLS_MORTE,linhas:linhasMorte(mor.slice().reverse())},folha('Aplicações (completo)',apl),folha('Mortes (completo)',mor),folha('Lotes ativos',lot),folha('Usuários',usu),folha('Rebanho por dia',reb)]);
     LS.set('ronda_backup',new Date().toISOString()); mostrarBackup(); toast(`✔ Cópia feita: ${apl.length} aplicações e ${mor.length} mortes`);
   }catch(err){ mostrarBackup(); modal({titulo:'Não foi possível fazer a cópia',texto:msgErro(err),sim:'Entendi',soFechar:true}); }
   finally{ b.disabled=false; }
@@ -2079,6 +2077,10 @@ const usuariosApi = {
     const {error}=await sb.rpc('definir_tipo',{p_usuario:usuario,p_tipo:tipo,p_dono:tipo==='proprietario'?dono:null}); if(error) throw error;
   },
   async trocarPin(usuario,pin){ if(DEMO) return; const {error}=await sb.rpc('redefinir_pin',{p_usuario:usuario,p_pin:pin}); if(error) throw error; },
+  async apagar(usuario){
+    if(DEMO){ const i=demoUsuarios.findIndex(y=>y.usuario===usuario); if(i>=0) demoUsuarios.splice(i,1); return; }
+    const {error}=await sb.rpc('excluir_usuario',{p_usuario:usuario}); if(error) throw error;
+  },
   async ativo(usuario,ativo){
     if(DEMO){ demoUsuarios.find(x=>x.usuario===usuario).ativo=ativo; return; }
     const {error}=await sb.rpc('definir_ativo',{p_usuario:usuario,p_ativo:ativo}); if(error) throw error;
@@ -2092,7 +2094,7 @@ async function carregarUsuarios(){
     $('u-lista').innerHTML=cacheUsu.map(x=>`<div class="usu${x.ativo?'':' off'}">
       <div class="av2"${x.foto?` data-foto="${esc(x.foto)}"`:''}>${esc((x.nome.trim()[0]||'?').toUpperCase())}</div>
       <div><div class="nm">${esc(x.nome)}${x.admin?'<span class="tag">Admin</span>':x.proprietario?`<span class="tag pr">Proprietário${x.proprietario_nome?' · '+esc(x.proprietario_nome):''}</span>`:'<span class="tag" style="background:#eef2f3;color:#4b5d64">Peão</span>'}${x.ativo?'':'<span class="tag off">Bloqueado</span>'}</div><div class="us">${esc(x.usuario)}</div></div>
-      <div class="ac">${x.usuario===perfil.usuario?'':`<select data-tipo="${esc(x.usuario)}" aria-label="Tipo de ${esc(x.nome)}">${['peao','proprietario','admin'].map(t=>`<option value="${t}"${tipoDe(x)===t?' selected':''}>${NOME_TIPO[t]}</option>`).join('')}</select><button data-a="pin" data-u="${esc(x.usuario)}">Nova senha</button><button data-a="${x.ativo?'bloq':'desbloq'}" data-u="${esc(x.usuario)}" class="${x.ativo?'rm':''}">${x.ativo?'Bloquear':'Desbloquear'}</button>`}</div>
+      <div class="ac">${x.usuario===perfil.usuario?'':`<select data-tipo="${esc(x.usuario)}" aria-label="Tipo de ${esc(x.nome)}">${['peao','proprietario','admin'].map(t=>`<option value="${t}"${tipoDe(x)===t?' selected':''}>${NOME_TIPO[t]}</option>`).join('')}</select><button data-a="pin" data-u="${esc(x.usuario)}">Nova senha</button><button data-a="${x.ativo?'bloq':'desbloq'}" data-u="${esc(x.usuario)}" class="${x.ativo?'rm':''}">${x.ativo?'Bloquear':'Desbloquear'}</button><button data-a="apagar" data-u="${esc(x.usuario)}" class="rm">Apagar</button>`}</div>
     </div>`).join('') || '<div class="vazio">Nenhum usuário.</div>';
     $('u-lista').querySelectorAll('.av2[data-foto]').forEach(el=>urlDaFoto(el.dataset.foto).then(u=>{ if(u) el.innerHTML=`<img src="${esc(u)}" alt="">`; }));
   }catch(err){ $('u-lista').innerHTML=`<div class="vazio">${esc(msgErro(err))}</div>`; }
@@ -2144,6 +2146,10 @@ $('u-lista').addEventListener('click', async e=>{
       if(!pin) return;
       if(!pinValido(pin)){ toast('A senha precisa ter 5 números'); return; }
       await usuariosApi.trocarPin(x.usuario,pin); toast(`Senha de ${x.nome} alterada`);
+    } else if(b.dataset.a==='apagar'){
+      const ok=await modal({titulo:`Apagar ${x.nome}?`,texto:`O perfil "${x.usuario}" some da lista e a pessoa não entra mais. Não dá para desfazer. Os lançamentos que ela já enviou continuam no histórico com o nome dela. Se ela tiver algo aguardando envio no celular, peça para conectar antes: o que não foi enviado se perde.`,sim:'Apagar',perigo:true});
+      if(!ok) return;
+      await usuariosApi.apagar(x.usuario); toast(`${x.nome} apagado`); carregarUsuarios();
     } else {
       const bloq=b.dataset.a==='bloq';
       const ok=await modal({titulo:bloq?`Bloquear ${x.nome}?`:`Desbloquear ${x.nome}?`,texto:bloq?'A pessoa não consegue mais entrar. As aplicações dela continuam no histórico.':'A pessoa volta a entrar com a mesma senha.',sim:bloq?'Bloquear':'Desbloquear',perigo:bloq});
@@ -2803,6 +2809,11 @@ const respPl=v=>/^n[ãa]o informado$/i.test(String(v||'').trim())?'':mai(v);
 const linhasSanidade=regs=>regs.filter(r=>!r.cancelado).flatMap(r=>((r.medicacoes||[]).length?r.medicacoes:[{}]).map(m=>[r.data,r.data_entrada||'',mai(r.dono),mai(r.sexo),mai(r.raca),loteMai(r.lote),curralPl(r.linha,r.curral),r.caravana||'',r.brinco||'',
   mai(r.motivo)||(r.tipo==='rechaco'?'RECHAÇO DE BATERIA':''),mai(m.medicacao),m.dose_ml??'',respPl(r.responsavel)]));
 
+// colunas da aba Morte da planilha da fazenda (as mortes chegam da mais nova para a mais antiga; no Excel vão em ordem de data)
+const localPl=v=>String(v||'').replace(/^([A-Z])0?(\d+)$/,(m,a,n)=>`${a}-${String(n).padStart(2,'0')}`);
+const COLS_MORTE=[['DATA DA MORTE',20.4,'data'],['NÚMERO DO ANIMAL',28,'animal'],['LOTE',28.6],['CURRAL DE ORIGEM',15],['LOCAL DA MORTE',18],['DESTINO',18],['DATA ENTRADA',15,'data'],['SEXO',11.9],['RAÇA',12.4],['FORNECEDOR',35.6],['CAUSA DA MORTE',30],['NECROPSIA',14],['DIAS DE BAIA',10,'num'],['OBSERVAÇÃO',40],['RESPONSÁVEL',24]].map(([t,w,k])=>({t,w,k:k||'texto'}));
+const linhasMorte=l=>l.filter(r=>!r.cancelado&&!r.pendente).slice().reverse().map(r=>[r.data,r.numero_animal||'',loteMai(r.lote),curralPl(r.linha,r.curral),localPl(r.local_morte),mai(r.destino),r.data_entrada||'',mai(r.sexo),mai(r.raca),mai(r.fornecedor),mai(r.causa),r.necropsia===true?'SIM':r.necropsia===false?'NÃO':'',r.dias??'',r.obs||'',r.responsavel==='Planilha'?'':mai(r.responsavel)]);
+
 /* ---------- exportar ---------- */
 $('e-de').value=diasAtras(6); $('e-ate').value=hojeISO();
 async function dadosExport(){
@@ -2823,15 +2834,15 @@ const nomeArq=(de,ate,ext)=>`ronda_sanitaria_${de}_a_${ate}.${ext}`;
 $('e-xls').addEventListener('click', async ()=>{
   const b=$('e-xls'); b.disabled=true;
   try{
-    const d=await dadosExport(); if(!d) return;
-    // resumo por medicação
-    const tot={}; d.regs.filter(r=>!r.cancelado).forEach(r=>(r.medicacoes||[]).forEach(m=>{ const k=m.medicacao+(m.unidade&&m.unidade!=='ml'?` (${m.unidade})`:''); const t=tot[k]||(tot[k]={n:0,ml:0}); t.n++; t.ml+=Number(m.dose_ml); }));
-    const larg=[14,9,9,10,28.6,15,10,31.6,11.9,12.4,20,20,30,30,10,24,40,9,38], tipo={0:'data',5:'data',6:'num',10:'animal',11:'animal',14:'num',17:'num'};
-    const det=linhas(d.regs).map(l=>l.map((v,i)=>(i===0||i===5)&&v?String(v).split('/').reverse().join('-'):v));
-    await baixarExcel(nomeArq(d.de,d.ate,'xlsx'),[
-      {nome:'Sanidade',cols:COLS_SANIDADE,linhas:linhasSanidade(d.regs)},
-      {nome:'Detalhes',cols:COLS.map((t,i)=>({t:t.toUpperCase(),w:larg[i],k:tipo[i]||'texto'})),linhas:det},
-      {nome:'Resumo por medicação',cols:[{t:'MEDICAMENTOS',w:34,k:'texto'},{t:'APLICAÇÕES',w:16,k:'num'},{t:'TOTAL',w:16,k:'num'}],linhas:Object.keys(tot).sort(ordemNat).map(k=>[k,tot[k].n,Math.round(tot[k].ml*100)/100])}]);
+    const de=$('e-de').value, ate=$('e-ate').value, linha=$('e-linha').value;
+    if(!de||!ate){ toast('Escolha o período'); return; }
+    if(de>ate){ toast('A data inicial é depois da final'); return; }
+    $('e-info').textContent='Buscando os dados…';
+    const [apl,mor]=await Promise.all([db.listar({de,ate,linha}),db.listarMortes({de,ate})]);
+    const san=linhasSanidade(apl.slice().reverse()), mrt=linhasMorte(mor.filter(r=>!linha||r.linha===linha));
+    if(!san.length&&!mrt.length){ $('e-info').textContent='Nenhuma aplicação e nenhuma morte no período.'; return; }
+    await baixarExcel(nomeArq(de,ate,'xlsx'),[{nome:'Sanidade',cols:COLS_SANIDADE,linhas:san},{nome:'Morte',cols:COLS_MORTE,linhas:mrt}]);
+    $('e-info').textContent=`Excel com ${apl.filter(r=>!r.cancelado).length} aplicação(ões) e ${mrt.length} morte(s)`;
     toast('Excel gerado');
   }catch(err){ modal({titulo:'Erro ao gerar Excel',texto:msgErro(err),sim:'Entendi',soFechar:true}); }
   finally{ b.disabled=false; }
